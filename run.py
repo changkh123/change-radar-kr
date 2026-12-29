@@ -4,7 +4,7 @@
 체인지레이더 KR — 「LLM·에이전트 스택 체인지 레이더 (한국어판)」 0원 MVP 파이프라인
 
   수집(공개 GET) → 정규화 → seen 중복 제거 → 규칙 필터 → LLM 분류·요약(선택)
-  → P0~P3 선별(최대 5건) → Telegram HTML 발송(성공 시에만 state 갱신) → docs/ 아카이브
+  → P0~P3 선별(최대 5건) → 발송(ntfy 푸시 기본 · Telegram 선택, 성공 시에만 state 갱신) → docs/ 아카이브
 
 사용 예:
   python3 run.py --dry-run                          # 실시간 1회 건조 실행(발송·state 갱신 없음)
@@ -17,8 +17,10 @@
   GEMINI_API_KEY, GEMINI_MODEL(선택)  — Gemini Flash-Lite 무료 티어 REST
   GROQ_API_KEY, GROQ_MODEL(선택)      — Gemini 실패/미설정 시 Groq 폴백
   (둘 다 없으면 규칙 필터 기반 구조화 프리뷰로 동작 — 죽지 않는다)
-  TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID — 실발송(dry-run 아니고 backtest-days=0 일 때만)
-  TELEGRAM_ADMIN_CHAT_ID(선택)         — 발송 실패 시 관리자 알림
+  NTFY_TOPIC(권장)                     — ntfy.sh 주제 이름(폰 ntfy 앱에서 구독). 있으면 ntfy로 발송
+  NTFY_SERVER(선택)                    — 기본 https://ntfy.sh
+  TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID — Telegram 발송(ntfy 없이 이 값만 있을 때). 실발송은 dry-run 아니고 backtest-days=0 일 때만
+  TELEGRAM_ADMIN_CHAT_ID(선택)         — 발송 실패 시 관리자 알림(Telegram)
   SITE_URL(선택)                       — docs/ 아카이브 공개 URL(푸터·RSS 링크)
 """
 from __future__ import annotations
@@ -1681,6 +1683,79 @@ def telegram_send(token: str, chat_id: str, text: str, timeout: int = 30) -> tup
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# ntfy 발송 (https://ntfy.sh — 가입 없음, 폰 ntfy 앱에서 주제 구독)
+# ═══════════════════════════════════════════════════════════════════════════
+
+def ntfy_chunks(text: str, limit_bytes: int = 3500) -> list[str]:
+    """ntfy 메시지 한도(4 KiB)에 맞춰 항목 단위로 나누고, 너무 큰 항목은 줄 단위로 자른다."""
+    def size(s: str) -> int:
+        return len(s.encode("utf-8"))
+    if size(text) <= limit_bytes:
+        return [text]
+    item_head = re.compile(r"^\S{1,3}\s?P[0-3]\b")
+    blocks: list[list[str]] = []
+    cur: list[str] = []
+    for line in text.split("\n"):
+        if item_head.match(line) and cur:
+            blocks.append(cur)
+            cur = [line]
+        else:
+            cur.append(line)
+    if cur:
+        blocks.append(cur)
+    out: list[str] = []
+    buf = ""
+    for b in blocks:
+        cand = "\n".join(b)
+        if size(cand) > limit_bytes:
+            if buf:
+                out.append(buf)
+                buf = ""
+            part = ""
+            for line in b:
+                c2 = line if not part else part + "\n" + line
+                if size(c2) > limit_bytes and part:
+                    out.append(part)
+                    part = line
+                else:
+                    part = c2
+            if part:
+                out.append(part)
+            continue
+        joined = cand if not buf else buf + "\n" + cand
+        if size(joined) > limit_bytes and buf:
+            out.append(buf)
+            buf = cand
+        else:
+            buf = joined
+    if buf:
+        out.append(buf)
+    return out
+
+
+def ntfy_send(server: str, topic: str, title: str, message: str, priority: int = 3,
+              click: str | None = None, timeout: int = 30) -> tuple[bool, str]:
+    base = (server or "https://ntfy.sh").rstrip("/")
+    payload = {"topic": topic, "title": title, "message": message, "priority": priority,
+               "tags": ["satellite"]}
+    if click:
+        payload["click"] = click
+    try:
+        r = requests.post(f"{base}/", json=payload, timeout=timeout)
+    except requests.RequestException as e:
+        return False, f"요청 실패: {e}"
+    if 200 <= r.status_code < 300:
+        try:
+            data = r.json()
+            if data.get("id"):
+                return True, str(data.get("id"))
+        except Exception:
+            pass
+        return True, "ok"
+    return False, f"HTTP {r.status_code}: {r.text[:200]}"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # state/seen.json
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -2022,10 +2097,13 @@ def main(argv: list[str] | None = None) -> int:
         write_preview(Path(args.out_preview), payload, messages, digest_md)
         log(f"미리보기 저장: {Path(args.out_preview).resolve()}")
 
-    # ⑨ 발송(실시간 + not dry-run + 자격증명 있을 때만)
+    # ⑨ 발송(실시간 + not dry-run + 자격증명 있을 때만) — ntfy 우선, 없으면 Telegram
+    ntfy_topic = os.environ.get("NTFY_TOPIC", "").strip()
+    ntfy_server = os.environ.get("NTFY_SERVER", "https://ntfy.sh").strip() or "https://ntfy.sh"
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     admin_chat = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "").strip()
+    channel = "ntfy" if ntfy_topic else ("telegram" if (token and chat_id) else "")
     sent_ok = False
     send_failed = False
     send_attempted = False
@@ -2035,9 +2113,36 @@ def main(argv: list[str] | None = None) -> int:
         log("⑤ 발송 건너뜀 (dry-run/backtest — state·docs 갱신 없음)")
     elif not messages:
         log("⑤ 발송할 메시지 없음 (긴급 P0 0건 → 무발송) — state 갱신 없음")
-    elif not token or not chat_id:
+    elif not channel:
         missing_creds = True
-        log("⑤ TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 미설정 — 발송 건너뜀(미리보기만 출력). state 갱신 없음")
+        log("⑤ NTFY_TOPIC(또는 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID) 미설정 — 발송 건너뜀(미리보기만 출력). state 갱신 없음")
+    elif channel == "ntfy":
+        send_attempted = True
+        all_ok = True
+        priority = 5 if (mode == "urgent" or any(r.get("grade") == "P0" for r in selected)) else 3
+        title = f"🛰 체인지레이더 KR · {now.strftime('%m/%d')} ({WEEKDAY_KO[now.weekday()]}) " + (
+            "긴급(P0)" if mode == "urgent" else "다이제스트")
+        chunks: list[str] = []
+        for msg in messages:
+            chunks += ntfy_chunks(telegram_plain(msg))
+        total = len(chunks)
+        for idx, chunk in enumerate(chunks):
+            t = title if total == 1 else f"{title} ({idx + 1}/{total})"
+            ok, info = ntfy_send(ntfy_server, ntfy_topic, t, chunk, priority=priority,
+                                 click=(site_url or None))
+            if ok:
+                log(f"⑤ ntfy 발송 성공 ({idx + 1}/{total}, {len(chunk.encode('utf-8'))} bytes, id={info})")
+            else:
+                all_ok = False
+                send_failed = True
+                log(f"⑤ ntfy 발송 실패 ({idx + 1}/{total}): {info}")
+                break
+            if idx + 1 < total:
+                time.sleep(0.6)
+        sent_ok = all_ok
+        if not all_ok and admin_chat and token:
+            telegram_send(token, admin_chat, f"⚠️ 체인지레이더 KR ntfy 발송 실패 · mode={mode} · {now.isoformat()}\n"
+                                             f"state 는 갱신하지 않았습니다. 다음 실행에서 재시도됩니다.")
     else:
         send_attempted = True
         all_ok = True
@@ -2074,8 +2179,8 @@ def main(argv: list[str] | None = None) -> int:
     if send_failed:
         return 1
     if missing_creds:
-        return 3   # 실발송 모드인데 Telegram 자격증명이 없음 — Actions 에서 눈에 띄게 실패
-    if len(messages) > 0 and not dry_run and token and chat_id and not sent_ok:
+        return 3   # 실발송 모드인데 발송 자격증명이 없음 — Actions 에서 눈에 띄게 실패
+    if len(messages) > 0 and not dry_run and channel and not sent_ok:
         return 1
     return 0
 

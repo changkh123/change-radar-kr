@@ -2,9 +2,9 @@
 
 > 매일 아침 3분, **이번에 깨지거나 돈이 바뀌는** LLM·에이전트 스택 변경만 한국어로.
 > OpenAI·Anthropic·OpenRouter·Together·Vercel AI SDK·Claude Code·Cursor·MCP의 공개 릴리스 노트·체인지로그·디프리케이션 표를 매일 훑어
-> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**만 골라 Telegram으로 보내고, `docs/`에 아카이브(RSS 포함)를 남긴다.
+> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**만 골라 폰 푸시(ntfy)로 보내고, `docs/`에 아카이브(RSS 포함)를 남긴다.
 
-- 실행: **GitHub Actions**(공개 레포 표준 러너 무료) · 저장: **레포 JSON/`docs/`** · LLM: **Gemini Flash-Lite 무료 티어 → Groq 폴백(선택)** · 발송: **Telegram Bot** · 아카이브: **Cloudflare Pages(무료)**
+- 실행: **GitHub Actions**(공개 레포 표준 러너 무료) · 저장: **레포 JSON/`docs/`** · LLM: **Gemini Flash-Lite 무료 티어 → Groq 폴백(선택)** · 발송: **ntfy 푸시(가입 없음, Telegram도 선택 지원)** · 아카이브: **Cloudflare Pages(무료)**
 - 외부 쓰기 없음: 수집은 전부 **공개 GET** 만 한다(로그인·크롤링·SNS 수집 없음).
 
 ---
@@ -30,7 +30,7 @@ change-radar-kr/
 
 ## 2. 5분 세팅 가이드 (0원)
 
-> 준비물: GitHub 계정, Telegram 계정, (선택) Cloudflare 계정. LLM 키는 **없어도 동작**한다(§5 참고).
+> 준비물: GitHub 계정, 폰의 **ntfy** 앱(무료, 가입 없음), (선택) Cloudflare 계정. LLM 키는 **없어도 동작**한다(§5 참고).
 
 ### ① GitHub 공개 레포 만들기 (1분)
 1. github.com → **New repository** → 이름 `change-radar-kr` → **Public** → Create.
@@ -44,17 +44,16 @@ change-radar-kr/
    ```
    `sources.yaml`의 `user_agent`에 본인 레포 주소를 넣어 두면 예의 있는 봇이 된다(선택).
 
-### ② Telegram 봇·채널 만들기 (2분)
-1. Telegram에서 **@BotFather** → `/newbot` → 이름·username 입력 → **토큰** 복사(`123456:AA…`).
-2. 새 **채널**(공개/비공개 무관)을 만들고 → 채널 설정 → **관리자 추가** → 방금 만든 봇을 관리자로 추가(메시지 게시 권한).
-3. 채널 `chat_id` 확인: 채널에 아무 메시지나 하나 올린 뒤
-   `https://api.telegram.org/bot<토큰>/getUpdates` 를 브라우저로 열어 `"chat":{"id":-100…}`의 숫자를 복사. (또는 공개 채널이면 `@채널username`.)
-4. GitHub 레포 → **Settings → Secrets and variables → Actions → New repository secret**:
+### ② ntfy 푸시 받기 (1분)
+1. 폰에 **ntfy** 앱 설치(Play Store / App Store) → **+ (구독 추가)** → 주제(topic)에 아래 `NTFY_TOPIC` 이름을 그대로 입력.
+2. GitHub 레포 → **Settings → Secrets and variables → Actions → New repository secret**:
    | Name | 값 |
    |---|---|
-   | `TELEGRAM_BOT_TOKEN` | BotFather 토큰 |
-   | `TELEGRAM_CHAT_ID` | 채널 id (`-100…` 또는 `@채널명`) |
-   | `TELEGRAM_ADMIN_CHAT_ID` *(선택)* | 발송 실패 경보를 받을 본인 개인 채팅 id |
+   | `NTFY_TOPIC` | 아무 주제 이름(예: `crkr-kh-8k2n4x`). 영문 소문자·숫자·`-` 만. 추측하기 어렵게 |
+   | `NTFY_SERVER` *(선택·Variable)* | 기본 `https://ntfy.sh` |
+3. 주제 이름을 아는 사람은 누구나 그 주제를 구독·게시할 수 있다(ntfy 기본 서버는 인증 없음) → 비밀번호처럼 랜덤한 이름을 쓰고 공유하지 않는다.
+
+> Telegram을 쓸 수도 있다: `TELEGRAM_BOT_TOKEN`(BotFather) + `TELEGRAM_CHAT_ID`(채널 id, 봇을 관리자로 추가)를 Secrets에 넣으면 `NTFY_TOPIC`이 없을 때 Telegram으로 보낸다.
 
 ### ③ (선택) LLM 키 — 없으면 건너뛰어도 됩니다
 - **Secrets**: `GEMINI_API_KEY` (https://aistudio.google.com/apikey, 무료 티어) — 기본.
@@ -126,7 +125,7 @@ python3 run.py --mode digest
    호출 상한 8회/런. JSON 스키마 강제, source_url 은 원문 URL 로 고정(환각 차단), confidence < 0.6 버림.
 ⑥ 선별: P0(보안·D-7 이내 셧다운) → P1(브레이킹·디프리케이션) → P2(가격·한도) → P3(실무 영향 큰 기본값·권한 변경)
    최대 5건, 그중 '디데이 임박'은 최대 3건(새 변경에 자리를 남김). urgent 모드는 P0만.
-⑦ 발송: Telegram sendMessage(parse_mode=HTML, <=3900자 분할, HTML 이스케이프) — dry-run 아니고 자격증명 있을 때만.
+⑦ 발송: ntfy 푸시(POST https://ntfy.sh, 우선순위 3 — P0 포함·긴급이면 5, 4 KiB 한도로 항목 경계에서 분할) · ntfy 주제가 없으면 Telegram sendMessage(parse_mode=HTML, <=3900자 분할, HTML 이스케이프) — dry-run 아니고 자격증명 있을 때만.
    ok=true 확인 후에만 state·docs 갱신. 실패 시 state 유지 → 다음 런에서 재시도.
 ⑧ 아카이브: docs/YYYY-MM-DD.md/.html + index.html + feed.xml(RSS 2.0) → Cloudflare Pages 자동 배포
 ```
@@ -156,7 +155,7 @@ python3 run.py --mode digest
 
 - GitHub Actions: **공개 레포 표준 러너 무료(분 제한 없음)**. 이 워크플로는 1회 1~2분, 하루 2회.
 - 상태·아카이브: 레포 파일(0원). Cloudflare Pages: 무료(500 빌드/월, 대역폭 무제한).
-- LLM: Gemini Flash-Lite 무료 티어(또는 Groq 무료 100 req/일). Telegram Bot API 무료.
+- LLM: Gemini Flash-Lite 무료 티어(또는 Groq 무료 100 req/일). ntfy.sh 푸시 무료.
 - **총 월 0원.**
 - 운영 팁: 공개 레포의 scheduled workflow는 **60일간 레포 활동이 없으면 자동 비활성화**된다 → 이 워크플로는 실행 후 `state/seen.json`·`docs/`를 커밋해 활동을 유지한다.
 
@@ -181,8 +180,8 @@ python3 run.py --mode digest
 
 | 증상 | 해결 |
 |---|---|
-| 채널에 아무것도 안 옴 | `TELEGRAM_CHAT_ID`가 채널 id인지(봇을 채널 관리자로 추가했는지) 확인. urgent 모드는 P0가 없으면 원래 무음이다. |
+| 폰에 푸시가 안 옴 | ntfy 앱 구독 주제가 `NTFY_TOPIC`과 같은지(대소문자·하이픈) 확인. urgent 모드는 P0가 없으면 원래 무음이다. |
 | `Python lxml` 오류 | `pip install -r requirements.txt` (Actions는 자동). |
 | 곧바로 죽음(exit 4) | 모든 소스 수집 실패 — 네트워크/프록시 확인. 일부만 실패하면 그 소스만 건너뛰고 계속 돈다. |
-| Actions 로그 끝에 `TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID 미설정` + **종료 코드 3** | 실발송 모드인데 Secrets가 비어 있음. Secrets 등록 후 재실행(발송 건너뜀·state 미변경). |
+| Actions 로그 끝에 `NTFY_TOPIC … 미설정` + **종료 코드 3** | 실발송 모드인데 Secrets가 비어 있음. Secrets 등록 후 재실행(발송 건너뜀·state 미변경). |
 | GitHub Actions가 멈춤 | 공개 레포 60일 무활동 비활성화 → Actions 탭에서 워크플로를 다시 활성화하고 수동 실행 1회. |
