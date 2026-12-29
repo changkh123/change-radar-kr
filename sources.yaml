@@ -1,0 +1,168 @@
+# 체인지레이더 KR — 수집 소스 정의
+# ---------------------------------------------------------------------------
+# - 핵심 소스 10개: 2026-12-29 공개 GET 요청으로 HTTP 200·파싱 구조를 직접 확인함.
+# - 보너스 소스: enabled: false 로 꺼 둠. 쓰려면 false → true 로 바꾸면 된다.
+# - parser 값은 rss / atom / html / json 중 하나.
+#   html·json 소스는 handler 로 실제 파서를 지정한다.
+# - 소스별 가중치는 rules.yaml 의 source_weights 에 둔다(공식 문서 3 > SDK 릴리스 2 > 커뮤니티 1).
+# - 외부 쓰기(로그인·가입·API 키 발급)는 전혀 하지 않는다. 공개 GET만 사용한다.
+# ---------------------------------------------------------------------------
+version: 1
+updated: "2026-12-29"
+
+settings:
+  # User-Agent 는 반드시 명시(공개 피드 운영자에게 누구인지 알리고 과도 호출을 피한다)
+  user_agent: "ChangeRadarKR/0.1 (+https://github.com/owner/change-radar-kr; daily changelog radar)"
+  timeout_seconds: 20
+  retries: 1
+  # 소스 간 예의상 대기(초). 13개 소스 × 0.3초 ≈ 4초
+  request_delay_seconds: 0.3
+
+sources:
+  # ===== 핵심 1~10 (enabled: true) =========================================
+  - id: anthropic-release-notes
+    name: "Anthropic Release Notes"
+    vendor: "Anthropic"
+    url: "https://platform.claude.com/docs/en/release-notes/feed.xml"
+    parser: rss
+    enabled: true
+    note: "Claude Platform(API·SDK·Console) 릴리스 노트 RSS 2.0 · 2026-12-29 200 · 238 items · item당 <link>에 섹션 앵커 포함"
+
+  - id: anthropic-model-deprecations
+    name: "Anthropic Model Deprecations"
+    vendor: "Anthropic"
+    url: "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    parser: html
+    handler: anthropic_deprecations
+    enabled: true
+    note: "HTML · 2026-12-29 200 · 'Model status' 표(28행) + 'Deprecation history' h3#YYYY-MM-DD 표(11개) + 'API parameter deprecations' 표"
+
+  - id: openai-api-deprecations
+    name: "OpenAI API Deprecations"
+    vendor: "OpenAI"
+    url: "https://developers.openai.com/api/docs/deprecations"
+    parser: html
+    handler: openai_deprecations
+    enabled: true
+    note: "HTML 표 5개 · 2026-12-29 200 · Upcoming(모델 28행/기능 3행) + Past deprecations(130행) · Shutdown date·Notice date 컬럼을 그대로 추출"
+
+  - id: openai-api-changelog
+    name: "OpenAI API Changelog"
+    vendor: "OpenAI"
+    url: "https://developers.openai.com/api/docs/changelog"
+    parser: html
+    handler: openai_changelog
+    enabled: true
+    note: "HTML(astro-island SSR) · 2026-12-29 200 · 'Changelog' 섹션 월별 38개월 218개 항목 · 날짜 배지('Dec 21')+유형 배지(Feature/Update/Fix/Announcement)+본문"
+
+  - id: openrouter-changelog
+    name: "OpenRouter Changelog"
+    vendor: "OpenRouter"
+    url: "https://openrouter.ai/docs/changelog/rss.xml"
+    parser: rss
+    enabled: true
+    note: "RSS 2.0(content:encoded) · 2026-12-29 200 · 15 items · title은 날짜, 본문 h2가 항목명"
+
+  - id: together-changelog
+    name: "Together AI Changelog"
+    vendor: "Together AI"
+    url: "https://docs.together.ai/docs/changelog/rss.xml"
+    parser: rss
+    enabled: true
+    note: "RSS 2.0(content:encoded, category) · 2026-12-29 200 · 15 items · category(Deprecations/New models/Improvements) 포함"
+
+  - id: vercel-ai-sdk-releases
+    name: "Vercel AI SDK Releases"
+    vendor: "Vercel AI SDK"
+    url: "https://github.com/vercel/ai/releases.atom"
+    parser: atom
+    enabled: true
+    release_feed: true
+    note: "GitHub releases.atom · 2026-12-29 200 · 10 entries · 대부분 'Patch Changes/Updated dependencies' 보일러플레이트 → 규칙 필터에서 노이즈로 컷"
+
+  - id: claude-code-releases
+    name: "Claude Code Releases"
+    vendor: "Claude Code"
+    url: "https://github.com/anthropics/claude-code/releases.atom"
+    parser: atom
+    enabled: true
+    release_feed: true
+    note: "GitHub releases.atom · 2026-12-29 200 · 10 entries(v2.1.349~v2.1.358) · 'What's changed' 불릿 본문"
+
+  - id: cursor-changelog
+    name: "Cursor Changelog"
+    vendor: "Cursor"
+    url: "https://cursor.com/changelog/rss.xml"
+    parser: rss
+    enabled: true
+    note: "RSS 2.0 · 2026-12-29 200 · 50 items · 최신 2026-12-07(저빈도)"
+
+  - id: mcp-releases
+    name: "MCP Spec Releases"
+    vendor: "MCP (Model Context Protocol)"
+    url: "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom"
+    parser: atom
+    enabled: true
+    release_feed: true
+    note: "GitHub releases.atom · 2026-12-29 200 · 9 entries · 최신 2026-07-28 스펙 리비전(저빈도·고중요)"
+
+  # ===== 보너스 소스 (enabled: false) =======================================
+  - id: openai-openapi-commits
+    name: "OpenAI OpenAPI Spec Commits"
+    vendor: "OpenAI"
+    url: "https://github.com/openai/openai-openapi/commits/main.atom"
+    parser: atom
+    enabled: false
+    note: "보너스 A · OpenAPI 스펙 커밋 Atom(필드·파라미터 변경 조기 감지) · 2026-12-29 200 · 20건"
+
+  - id: github-changelog
+    name: "GitHub Changelog"
+    vendor: "GitHub"
+    url: "https://github.blog/changelog/feed/"
+    parser: rss
+    enabled: false
+    note: "보너스 B · GitHub 전체 체인지로그 RSS(Copilot·GitHub API 선별용) · 2026-12-29 200 · 잡음 많아 키워드 필터 필수"
+
+  - id: gemini-api-changelog
+    name: "Gemini API Changelog"
+    vendor: "Google Gemini API"
+    url: "https://ai.google.dev/gemini-api/docs/changelog"
+    parser: html
+    handler: gemini_markdown
+    enabled: false
+    note: "보너스 C-1 · 2026-12-29 200 · 정적 HTML <noscript><pre> 안의 마크다운('## December 22, 2026 {#12-22-2026}')을 파싱"
+
+  - id: gemini-api-deprecations
+    name: "Gemini API Deprecations"
+    vendor: "Google Gemini API"
+    url: "https://ai.google.dev/gemini-api/docs/deprecations"
+    parser: html
+    handler: gemini_markdown
+    enabled: false
+    note: "보너스 C-2 · 2026-12-29 200 · gemini_markdown 핸들러로 best-effort 파싱(구조 미검증, 켜기 전 1회 드라이런 권장)"
+
+  - id: status-openai
+    name: "OpenAI Status"
+    vendor: "OpenAI"
+    url: "https://status.openai.com/api/v2/summary.json"
+    parser: json
+    handler: statuspage
+    enabled: false
+    note: "보너스 D-1 · Statuspage JSON · 2026-12-29 200 · indicator != none 일 때만 1건 생성(장애 긴급 알림, 2주차 옵션)"
+
+  - id: status-anthropic
+    name: "Anthropic Status"
+    vendor: "Anthropic"
+    url: "https://status.anthropic.com/api/v2/summary.json"
+    parser: json
+    handler: statuspage
+    enabled: false
+    note: "보너스 D-2 · Statuspage JSON · 2026-12-29 200 · 2026-12-29 기준 indicator=none"
+
+  - id: hada-news
+    name: "GeekNews (hada.io)"
+    vendor: "GeekNews"
+    url: "https://news.hada.io/rss/news"
+    parser: rss
+    enabled: false
+    note: "보너스 E · 2026-12-29 200 · '한국에서 화제인 변경' 보조 태그용(본문 다이제스트는 공식 소스만) · 대안: https://hnrss.org/newest?points=200"

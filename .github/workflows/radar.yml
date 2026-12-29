@@ -1,0 +1,108 @@
+name: change-radar-kr
+
+# 체인지레이더 KR — 평일 07:30 KST 다이제스트 + 평일 12:30 KST 긴급(P0) 스캔
+# · GitHub cron 은 UTC 기준이며 혼잡 시 수 분~수십 분 지연될 수 있다.
+# · 공개 레포의 scheduled workflow 는 60일간 레포 활동이 없으면 자동 비활성화된다
+#   → 매 실행 후 state/seen.json·docs/ 를 커밋해 활동을 유지한다(아래 마지막 스텝).
+on:
+  schedule:
+    # 평일 07:30 KST 다이제스트 (UTC 22:30 일~목 = KST 월~금 07:30)
+    - cron: '30 22 * * 0-4'
+    # 평일 12:30 KST 긴급 스캔 (UTC 03:30 월~금 = KST 월~금 12:30) — P0 만, 없으면 무발송
+    - cron: '30 3 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '실행 모드 (digest=다이제스트, urgent=P0 긴급만)'
+        required: false
+        default: digest
+        type: choice
+        options: [digest, urgent]
+      dry_run:
+        description: '드라이런(발송·state·docs 갱신 없음)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write   # state/seen.json·docs/ 자동 커밋용
+
+concurrency:
+  group: change-radar-kr
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Seoul
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Resolve mode (schedule vs workflow_dispatch)
+        id: resolve
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.mode }}"
+            DRY="${{ inputs.dry_run }}"
+          elif [ "${{ github.event.schedule }}" = "30 3 * * 1-5" ]; then
+            MODE="urgent"
+            DRY="false"
+          else
+            MODE="digest"
+            DRY="false"
+          fi
+          [ -z "$MODE" ] && MODE="digest"
+          [ -z "$DRY" ] && DRY="false"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$DRY" >> "$GITHUB_OUTPUT"
+          echo "::notice title=change-radar-kr::mode=${MODE} dry_run=${DRY}"
+
+      - name: Run radar
+        env:
+          # LLM (선택 — 없으면 규칙 필터 프리뷰로 동작)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          # Telegram (실발송 시 필수)
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
+          # 아카이브 공개 URL (Cloudflare Pages 주소, 선택)
+          SITE_URL: ${{ vars.SITE_URL }}
+        shell: bash
+        run: |
+          ARGS=(--mode "${{ steps.resolve.outputs.mode }}")
+          if [ "${{ steps.resolve.outputs.dry_run }}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python run.py "${ARGS[@]}"
+
+      - name: Commit state and archive (keeps scheduled workflow active)
+        if: always() && steps.resolve.outputs.dry_run != 'true'
+        shell: bash
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/seen.json docs
+          if git diff --cached --quiet; then
+            echo "변경 없음 — 커밋 생략 (긴급 스캔 무발송 등)"
+          else
+            git commit -m "chore(radar): update seen state and archive [skip ci]"
+            git push
+          fi

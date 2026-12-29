@@ -1,0 +1,2425 @@
+{
+  "meta": {
+    "now": "2026-12-29T22:03:54.488715+09:00",
+    "mode": "digest",
+    "dry_run": true,
+    "backtest_days": 14,
+    "window_days": 14,
+    "cutoff": "2026-12-15",
+    "candidates_total": 22,
+    "selected_total": 5,
+    "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
+    "llm_used": "none",
+    "llm_calls": 0,
+    "llm_errors": [],
+    "site_url": "",
+    "today": "2026-12-29"
+  },
+  "sources": [
+    {
+      "id": "anthropic-release-notes",
+      "name": "Anthropic Release Notes",
+      "url": "https://platform.claude.com/docs/en/release-notes/feed.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 322748,
+      "elapsed_ms": 172,
+      "parsed": 238,
+      "recent_3d": 0,
+      "recent_14d": 27,
+      "deadline_soon": 0,
+      "rule_passed": 7,
+      "rule_noise": 0,
+      "rule_weak": 20,
+      "rule_below_threshold": 0,
+      "candidates": 7,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-22",
+          "title": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-22",
+          "title": "The Claude Tag API can now manage a Claude Tag Bundle’s service credentials and allowed or blocked domains.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-22",
+          "title": "We’ve launched Resumable Messages in beta with the resumption-2026-10-08 beta header.",
+          "deadline": null
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "20ba60712499673e",
+          "title": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+          "grade": "P1"
+        },
+        {
+          "id": "547ee4a8c8dc3e9d",
+          "title": "In rare cases on models later than Claude 5.5, a response with structured outputs or strict tool calls can stop with the new stop reason sch",
+          "grade": "P1"
+        },
+        {
+          "id": "5f40ca34ded27823",
+          "title": "The TLS certificates for the Claude API, Claude Console, and claude.ai are changing to P-384 keys.",
+          "grade": "P1"
+        },
+        {
+          "id": "5d809590dff3e2b6",
+          "title": "Git-synced updates to organization-owned plugins can now wait for their content scan while members keep the version they have.",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "anthropic-model-deprecations",
+      "name": "Anthropic Model Deprecations",
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "parser": "html",
+      "handler": "anthropic_deprecations",
+      "http_status": 200,
+      "bytes": 672167,
+      "elapsed_ms": 262,
+      "parsed": 13,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 1,
+      "rule_passed": 1,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 1,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-11-23",
+          "title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+          "deadline": "2027-01-22"
+        },
+        {
+          "published": "2026-09-30",
+          "title": "Anthropic deprecation: Claude Sonnet 4.5 model — retirement November 30, 2026",
+          "deadline": "2026-11-30"
+        },
+        {
+          "published": "2026-06-05",
+          "title": "Anthropic deprecation: Claude Opus 4.1 model — retirement August 5, 2026",
+          "deadline": "2026-08-05"
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "feb91e312cd6a6db",
+          "title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "openai-api-deprecations",
+      "name": "OpenAI API Deprecations",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "parser": "html",
+      "handler": "openai_deprecations",
+      "http_status": 200,
+      "bytes": 461753,
+      "elapsed_ms": 77,
+      "parsed": 43,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 6,
+      "rule_passed": 6,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 6,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-10-01",
+          "title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+          "deadline": "2027-01-06"
+        },
+        {
+          "published": "2026-10-14",
+          "title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+          "deadline": "2027-01-14"
+        },
+        {
+          "published": "2026-07-20",
+          "title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
+          "deadline": "2027-01-20"
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "776e8c6174adb83c",
+          "title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "4722f335bf2610f8",
+          "title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "bbbd140da6bfeaab",
+          "title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "084e6331512a898f",
+          "title": "OpenAI model deprecation: gpt-5.5-cyber-preview — shutdown Feb 1, 2027",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "openai-api-changelog",
+      "name": "OpenAI API Changelog",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "parser": "html",
+      "handler": "openai_changelog",
+      "http_status": 200,
+      "bytes": 749668,
+      "elapsed_ms": 83,
+      "parsed": 218,
+      "recent_3d": 0,
+      "recent_14d": 4,
+      "deadline_soon": 0,
+      "rule_passed": 1,
+      "rule_noise": 0,
+      "rule_weak": 3,
+      "rule_below_threshold": 0,
+      "candidates": 1,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-21",
+          "title": "Organizations approved for GPT-6.2 Cyber can use the Responses API to investigate vulnerabilities in code and binaries and verify patches.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-18",
+          "title": "GPT-Live-1.2 accepts live video input during a voice conversation.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-15",
+          "title": "Use an Admin API key to list the webhook event types available to your organization, create an endpoint, and send a test event.",
+          "deadline": null
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "bde006d8a69572dc",
+          "title": "The self-serve fine-tuning API shut down.",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "openrouter-changelog",
+      "name": "OpenRouter Changelog",
+      "url": "https://openrouter.ai/docs/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 104064,
+      "elapsed_ms": 101,
+      "parsed": 15,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-03",
+          "title": "New endpoints",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-02",
+          "title": "New endpoints",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-02",
+          "title": "New endpoints",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "together-changelog",
+      "name": "Together AI Changelog",
+      "url": "https://docs.together.ai/docs/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 27454,
+      "elapsed_ms": 95,
+      "parsed": 15,
+      "recent_3d": 1,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 3,
+      "rule_noise": 0,
+      "rule_weak": 7,
+      "rule_below_threshold": 0,
+      "candidates": 3,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-29",
+          "title": "Fine-tuning files are deleted after 90 days without use",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "Post-training: multi-LoRA deployment for DeepSeek V4.1 Flash 1214",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "Post-training: FP4 preparation for DeepSeek V4.1 Flash",
+          "deadline": null
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "129dced6cf646aef",
+          "title": "Fine-tuning files are deleted after 90 days without use",
+          "grade": "P1"
+        },
+        {
+          "id": "5f5c80e30c200c87",
+          "title": "Model deprecations",
+          "grade": "P1"
+        },
+        {
+          "id": "c60ed334d37cfb53",
+          "title": "Fine-tuning: LoRA jobs on most base models no longer build a merged model",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "vercel-ai-sdk-releases",
+      "name": "Vercel AI SDK Releases",
+      "url": "https://github.com/vercel/ai/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 10740,
+      "elapsed_ms": 67,
+      "parsed": 10,
+      "recent_3d": 10,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 10,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/workflow-harness@1.0.228",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/workflow@2.0.144",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/vue@4.0.212",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "claude-code-releases",
+      "name": "Claude Code Releases",
+      "url": "https://github.com/anthropics/claude-code/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 121983,
+      "elapsed_ms": 95,
+      "parsed": 10,
+      "recent_3d": 0,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 4,
+      "rule_noise": 5,
+      "rule_weak": 1,
+      "rule_below_threshold": 0,
+      "candidates": 4,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-24",
+          "title": "v2.1.358",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "v2.1.357",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "v2.1.356",
+          "deadline": null
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "5f8c46e4c3aa5e1e",
+          "title": "v2.1.354",
+          "grade": "P1"
+        },
+        {
+          "id": "9826e266a7c1a135",
+          "title": "v2.1.353",
+          "grade": "P1"
+        },
+        {
+          "id": "e6c0ea18e069e09b",
+          "title": "v2.1.352",
+          "grade": "P1"
+        },
+        {
+          "id": "4807f44da37d07a3",
+          "title": "v2.1.349",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "cursor-changelog",
+      "name": "Cursor Changelog",
+      "url": "https://cursor.com/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 131403,
+      "elapsed_ms": 185,
+      "parsed": 50,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-07",
+          "title": "Multiplayer Agents Everywhere you Work",
+          "deadline": null
+        },
+        {
+          "published": "2026-11-06",
+          "title": "Voice Chat with Agents",
+          "deadline": null
+        },
+        {
+          "published": "2026-11-05",
+          "title": "Build Live Apps in Cursor",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "mcp-releases",
+      "name": "MCP Spec Releases",
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 11611,
+      "elapsed_ms": 83,
+      "parsed": 9,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-07-29",
+          "title": "2026-07-28",
+          "deadline": null
+        },
+        {
+          "published": "2026-07-29",
+          "title": "2026-07-28 RC",
+          "deadline": null
+        },
+        {
+          "published": "2025-11-26",
+          "title": "2025-11-25",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    }
+  ],
+  "candidates": [
+    {
+      "id": "20ba60712499673e",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product",
+      "published": "2026-12-22",
+      "original_title": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'update your integration' 등",
+        "원문 발췌: Claude Enterprise cost and usage reports can now have null in model, product, and context_window. This applies to data from November 1, 2026 (UTC), in the Usage and Cost …",
+        "출처 Anthropic Release Notes · 공지일 2026-12-22 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "update your integration"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "547ee4a8c8dc3e9d",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#structured-outputs-later-models",
+      "published": "2026-12-21",
+      "original_title": "In rare cases on models later than Claude 5.5, a response with structured outputs or strict tool calls can stop with the new stop reason sch",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "In rare cases on models later than Claude 5.5, a response with structured outputs or strict tool calls can stop with the",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'update your sdk' 등",
+        "원문 발췌: In rare cases on models later than Claude 5.5, a response with structured outputs or strict tool calls can stop with the new stop reason schema_enforcement_failed. It mea…",
+        "출처 Anthropic Release Notes · 공지일 2026-12-21 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#structured-outputs-later-models",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "update your sdk"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "5f40ca34ded27823",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#p-384-tls-certificates",
+      "published": "2026-12-18",
+      "original_title": "The TLS certificates for the Claude API, Claude Console, and claude.ai are changing to P-384 keys.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "The TLS certificates for the Claude API, Claude Console, and claude.ai are changing to P-384 keys.",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'require tls 1.3' 등",
+        "원문 발췌: The TLS certificates for the Claude API, Claude Console, and claude.ai are changing to P-384 keys. Most clients need no changes. If your client or proxy uses TLS 1.2 with…",
+        "출처 Anthropic Release Notes · 공지일 2026-12-18 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#p-384-tls-certificates",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "require tls 1.3"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "5d809590dff3e2b6",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#plugins-api-synced-updates-wait-for-scan",
+      "published": "2026-12-18",
+      "original_title": "Git-synced updates to organization-owned plugins can now wait for their content scan while members keep the version they have.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Git-synced updates to organization-owned plugins can now wait for their content scan while members keep the version they",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'update any plugins api code' 등",
+        "원문 발췌: Git-synced updates to organization-owned plugins can now wait for their content scan while members keep the version they have. The change reaches organizations gradually.…",
+        "출처 Anthropic Release Notes · 공지일 2026-12-18 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#plugins-api-synced-updates-wait-for-scan",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "update any plugins api code"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "6b36a768bade9c94",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#opentelemetry-compaction-spans",
+      "published": "2026-12-16",
+      "original_title": "API tracing now covers compactions in Managed Agents sessions.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "API tracing now covers compactions in Managed Agents sessions.",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'update any queries' 등",
+        "원문 발췌: API tracing now covers compactions in Managed Agents sessions. A compaction’s model and token usage are now on the spans for its model requests, so update any queries tha…",
+        "출처 Anthropic Release Notes · 공지일 2026-12-16 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#opentelemetry-compaction-spans",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "update any queries"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "4b16572e74dd9d28",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#managed-agents-limited-sandbox-api-calls",
+      "published": "2026-12-15",
+      "original_title": "The Claude API has started to reject more calls from Claude Managed Agents cloud sandboxes with limited network access, such as calls with a",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "The Claude API has started to reject more calls from Claude Managed Agents cloud sandboxes with limited network access, ",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'started to reject' 등",
+        "원문 발췌: The Claude API has started to reject more calls from Claude Managed Agents cloud sandboxes with limited network access, such as calls with another organization’s API key …",
+        "출처 Anthropic Release Notes · 공지일 2026-12-15 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#managed-agents-limited-sandbox-api-calls",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "started to reject",
+            "reject more calls"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "de72b596fd6098fd",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#terraform-provider-object-arguments",
+      "published": "2026-12-15",
+      "original_title": "The latest Terraform provider release includes breaking changes: some arguments and attributes are now objects.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "The latest Terraform provider release includes breaking changes: some arguments and attributes are now objects.",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'breaking changes' 등",
+        "원문 발췌: The latest Terraform provider release includes breaking changes: some arguments and attributes are now objects. Setting one as a string stops terraform plan. Comparing on…",
+        "출처 Anthropic Release Notes · 공지일 2026-12-15 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#terraform-provider-object-arguments",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "breaking changes"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "feb91e312cd6a6db",
+      "source_id": "anthropic-model-deprecations",
+      "source_name": "Anthropic Model Deprecations",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model",
+      "published": "2026-11-23",
+      "original_title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-22",
+      "days_left": 24,
+      "deadline_soon": true,
+      "affected": [
+        "claude-opus-4-5-20251101"
+      ],
+      "replacement": "claude-opus-5-6 or claude-opus-5-5",
+      "title_ko": "Anthropic: claude-opus-4-5-20251101, 2027-01-22 은퇴(retirement) (권장 대체 claude-opus-5-6 또는 claude-opus-5-5)",
+      "summary_kr_3lines": [
+        "은퇴(retirement)일 2027-01-22 · D-24 (오늘 2026-12-29)",
+        "대상 모델 1개: claude-opus-4-5-20251101",
+        "권장 대체: claude-opus-5-6 또는 claude-opus-5-5 · 공지일 2026-11-23 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-22부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "모델 ID를 claude-opus-5-6 또는 claude-opus-5-5로 교체하고 마이그레이션 가이드를 확인하세요.",
+      "confidence": 0.92,
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "retirement date"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "776e8c6174adb83c",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "published": "2026-10-01",
+      "original_title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-06",
+      "days_left": 8,
+      "deadline_soon": true,
+      "affected": [
+        "tts-1",
+        "tts-1-hd",
+        "gpt-4o-mini-tts",
+        "gpt-4o-mini-tts-2025-03-20",
+        "gpt-4o-mini-tts-2025-12-15"
+      ],
+      "replacement": "gpt-realtime-2.1-mini",
+      "title_ko": "OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)",
+        "대상 모델 5개: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15",
+        "권장 대체: gpt-realtime-2.1-mini · 공지일 2026-10-01 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "4722f335bf2610f8",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "published": "2026-10-14",
+      "original_title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-14",
+      "days_left": 16,
+      "deadline_soon": true,
+      "affected": [
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14"
+      ],
+      "replacement": "gpt-6-luna",
+      "title_ko": "OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)",
+        "대상 모델 9개: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini, gpt-4o-mini-2024-07-18, gpt-4.1 …",
+        "권장 대체: gpt-6-luna · 공지일 2026-10-14 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "bbbd140da6bfeaab",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models",
+      "published": "2026-07-20",
+      "original_title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-20",
+      "days_left": 22,
+      "deadline_soon": true,
+      "affected": [
+        "gpt-realtime",
+        "gpt-realtime-2025-08-28",
+        "gpt-audio",
+        "gpt-audio-2025-08-28",
+        "gpt-4o-audio",
+        "gpt-4o-realtime",
+        "gpt-realtime-mini",
+        "gpt-realtime-mini-2025-12-15",
+        "gpt-audio-mini",
+        "gpt-audio-mini-2025-12-15",
+        "gpt-4o-mini-realtime",
+        "gpt-4o-mini-audio",
+        "gpt-4o-mini-transcribe-2025-03-20"
+      ],
+      "replacement": "gpt-realtime-2.1 / gpt-audio-1.5 / gpt-realtime-2.1-mini / gpt-4o-mini-transcribe-2025-12-15",
+      "title_ko": "OpenAI: gpt-realtime, gpt-audio, gpt-4o-audio 외 6개 계열, 2027-01-20 셧다운",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-20 · D-22 (오늘 2026-12-29)",
+        "대상 모델 13개: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28, gpt-4o-audio, gpt-4o-realtime …",
+        "권장 대체: gpt-realtime-2.1 / gpt-audio-1.5 / gpt-realtime-2.1-mini / gpt-4o-mini-transcribe-2025-12-15 · 공지일 2026-07-20 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-20부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 권장 대체 모델로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "084e6331512a898f",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber",
+      "published": "2026-11-05",
+      "original_title": "OpenAI model deprecation: gpt-5.5-cyber-preview — shutdown Feb 1, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-02-01",
+      "days_left": 34,
+      "deadline_soon": true,
+      "affected": [
+        "gpt-5.5-cyber-preview"
+      ],
+      "replacement": "The most capable cyber model available to you.",
+      "title_ko": "OpenAI: gpt-5.5-cyber-preview, 2027-02-01 셧다운",
+      "summary_kr_3lines": [
+        "셧다운일 2027-02-01 · D-34 (오늘 2026-12-29)",
+        "대상 모델 1개: gpt-5.5-cyber-preview",
+        "권장 대체: The most capable cyber model available to you. · 공지일 2026-11-05 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-02-01부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 권장 대체 모델로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 6,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [
+          "preview"
+        ],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "ee9bb88f748b3664",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-11-10-gpt-image-2",
+      "published": "2026-11-10",
+      "original_title": "OpenAI model deprecation: gpt-image-2, gpt-image-2-2026-04-21 — shutdown Feb 10, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-02-10",
+      "days_left": 43,
+      "deadline_soon": true,
+      "affected": [
+        "gpt-image-2",
+        "gpt-image-2-2026-04-21"
+      ],
+      "replacement": "gpt-image-2.6-sunburst or gpt-image-2.6-flare",
+      "title_ko": "OpenAI: gpt-image-2, 2027-02-10 셧다운 (권장 대체 gpt-image-2.6-sunburst 또는 gpt-image-2.6-flare)",
+      "summary_kr_3lines": [
+        "셧다운일 2027-02-10 · D-43 (오늘 2026-12-29)",
+        "대상 모델 2개: gpt-image-2, gpt-image-2-2026-04-21",
+        "권장 대체: gpt-image-2.6-sunburst 또는 gpt-image-2.6-flare · 공지일 2026-11-10 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-02-10부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-image-2.6-sunburst 또는 gpt-image-2.6-flare로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-11-10-gpt-image-2",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "1151216f736a8111",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "published": "2026-11-18",
+      "original_title": "OpenAI feature/endpoint deprecation: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority — shutdown Jan 11, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-11",
+      "days_left": 13,
+      "deadline_soon": true,
+      "affected": [
+        "GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority"
+      ],
+      "replacement": "The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family.",
+      "title_ko": "OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)",
+        "대상 기능·엔드포인트: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority",
+        "권장 대체: The same models with EU data residency and Standard processing (service_tier: default), 또는 the GPT-6… · 공지일 2026-11-18 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.",
+      "action_kr": "이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "bde006d8a69572dc",
+      "source_id": "openai-api-changelog",
+      "source_name": "OpenAI API Changelog",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "published": "2026-12-15",
+      "original_title": "The self-serve fine-tuning API shut down.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "The self-serve fine-tuning API shut down.",
+      "summary_kr_3lines": [
+        "감지 신호: 디프리케이션, 브레이킹 — 'shut down' 등",
+        "원문 발췌: The self-serve fine-tuning API shut down. You can no longer create jobs or retrieve job history. Use GET /v1/models to find fine-tuned models your project can access. You…",
+        "출처 OpenAI API Changelog · 공지일 2026-12-15 · 규칙 점수 11"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.82,
+      "source_url": "https://developers.openai.com/api/docs/changelog",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 11,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation",
+          "breaking"
+        ],
+        "hits": {
+          "deprecation": [
+            "shut down"
+          ],
+          "breaking": [
+            "no longer create"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "129dced6cf646aef",
+      "source_id": "together-changelog",
+      "source_name": "Together AI Changelog",
+      "vendor": "Together AI",
+      "url": "https://docs.together.ai/docs/changelog#december-28-2026",
+      "published": "2026-12-29",
+      "original_title": "Fine-tuning files are deleted after 90 days without use",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Fine-tuning files are deleted after 90 days without use",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'are deleted' 등",
+        "원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…",
+        "출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://docs.together.ai/docs/changelog#december-28-2026",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "are deleted",
+            "deleted after 90 days"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "5f5c80e30c200c87",
+      "source_id": "together-changelog",
+      "source_name": "Together AI Changelog",
+      "vendor": "Together AI",
+      "url": "https://docs.together.ai/docs/changelog#december-18-2026",
+      "published": "2026-12-19",
+      "original_title": "Model deprecations",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Model deprecations",
+      "summary_kr_3lines": [
+        "감지 신호: 디프리케이션 — 'deprecations' 등",
+        "원문 발췌: Model deprecations The following models have been deprecated and are no longer available on serverless: reflection/Beam-1.0-501B-A23B. Use thinkingmachines/Inkling-2-Smal…",
+        "출처 Together AI Changelog · 공지일 2026-12-19 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://docs.together.ai/docs/changelog#december-18-2026",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecations",
+            "no longer available"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "c60ed334d37cfb53",
+      "source_id": "together-changelog",
+      "source_name": "Together AI Changelog",
+      "vendor": "Together AI",
+      "url": "https://docs.together.ai/docs/changelog#december-18-2026",
+      "published": "2026-12-22",
+      "original_title": "Fine-tuning: LoRA jobs on most base models no longer build a merged model",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Fine-tuning: LoRA jobs on most base models no longer build a merged model",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'no longer build' 등",
+        "원문 발췌: Fine-tuning: LoRA jobs on most base models no longer build a merged model On most base models, new fine-tuning jobs that train a low-rank adapter (LoRA) now produce only …",
+        "출처 Together AI Changelog · 공지일 2026-12-22 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://docs.together.ai/docs/changelog#december-18-2026",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "no longer build"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "5f8c46e4c3aa5e1e",
+      "source_id": "claude-code-releases",
+      "source_name": "Claude Code Releases",
+      "vendor": "Claude Code",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+      "published": "2026-12-22",
+      "original_title": "v2.1.354",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Code v2.1.354",
+      "summary_kr_3lines": [
+        "감지 신호: 디프리케이션, 브레이킹, 기본값 변경 — 'shut down' 등",
+        "원문 발췌: What's changed Added Claude Opus 5.6 (claude-opus-5-6), now the default Opus model on most plans and providers — 1M context, $4/$20 per Mtok Added Claude Sonnet 5.6 (clau…",
+        "출처 Claude Code Releases · 공지일 2026-12-22 · 규칙 점수 12"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.82,
+      "source_url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.354",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 12,
+        "source_weight": 2,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation",
+          "breaking",
+          "default_change"
+        ],
+        "hits": {
+          "deprecation": [
+            "shut down"
+          ],
+          "breaking": [
+            "breaking"
+          ],
+          "default_change": [
+            "now the default"
+          ]
+        },
+        "weak_hits": [
+          "launching",
+          "beta"
+        ],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "9826e266a7c1a135",
+      "source_id": "claude-code-releases",
+      "source_name": "Claude Code Releases",
+      "vendor": "Claude Code",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+      "published": "2026-12-19",
+      "original_title": "v2.1.353",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Code v2.1.353",
+      "summary_kr_3lines": [
+        "감지 신호: 디프리케이션, 브레이킹 — 'deprecated' 등",
+        "원문 발췌: What's changed Skills from MCP servers are now generally available Added earlier_results to claude -p --output-format json: the answers of earlier turns, when background …",
+        "출처 Claude Code Releases · 공지일 2026-12-19 · 규칙 점수 9"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.82,
+      "source_url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 9,
+        "source_weight": 2,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation",
+          "breaking"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecated"
+          ],
+          "breaking": [
+            "breaking",
+            "no longer create"
+          ]
+        },
+        "weak_hits": [
+          "launch",
+          "new tools"
+        ],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "e6c0ea18e069e09b",
+      "source_id": "claude-code-releases",
+      "source_name": "Claude Code Releases",
+      "vendor": "Claude Code",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
+      "published": "2026-12-18",
+      "original_title": "v2.1.352",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Code v2.1.352",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'breaking' 등",
+        "원문 발췌: What's changed Added /code-review --stack to review a branch and those it is stacked on in one run, with findings grouped by branch. With --comment, each finding goes to …",
+        "출처 Claude Code Releases · 공지일 2026-12-18 · 규칙 점수 5"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 5,
+        "source_weight": 2,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "breaking"
+          ]
+        },
+        "weak_hits": [
+          "added",
+          "improved"
+        ],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    },
+    {
+      "id": "4807f44da37d07a3",
+      "source_id": "claude-code-releases",
+      "source_name": "Claude Code Releases",
+      "vendor": "Claude Code",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.349",
+      "published": "2026-12-17",
+      "original_title": "v2.1.349",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Code v2.1.349",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'breaking' 등",
+        "원문 발췌: What's changed Added subscribing to events from MCP servers (opt-in beta on Pro, Max and Ultra). See https://code.claude.com/docs/en/mcp, and share feedback at https://gi…",
+        "출처 Claude Code Releases · 공지일 2026-12-17 · 규칙 점수 5"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.349",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 5,
+        "source_weight": 2,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "breaking"
+          ]
+        },
+        "weak_hits": [
+          "beta",
+          "added"
+        ],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": false
+    }
+  ],
+  "dropped": [
+    {
+      "id": "bc1e21c59a2e8c42",
+      "source_id": "anthropic-release-notes",
+      "title": "The Claude Tag API can now manage a Claude Tag Bundle’s service credentials and allowed or blocked domains.",
+      "published": "2026-12-22",
+      "status": "weak_only",
+      "reason": "약한 신호만: beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "b9ef6d222ab95767",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched Resumable Messages in beta with the resumption-2026-10-08 beta header.",
+      "published": "2026-12-22",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "30020b5060601da9",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched Claude Opus 5.6 (claude-opus-5-6), built for long-running agentic coding and knowledge work.",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, new model",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "adc9a2cd98a67fd6",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched Claude Sonnet 5.6 (claude-sonnet-5-6), built for well-scoped coding, agent, and enterprise workloads.",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, new model",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "055dba840836f06d",
+      "source_id": "anthropic-release-notes",
+      "title": "Claude Enterprise organizations can now use the Admin API to read which members took which Claude Academy courses and wh",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "986261f35823d41e",
+      "source_id": "anthropic-release-notes",
+      "title": "On Claude Models on Google Cloud (Anthropic managed), we’ve launched fast mode for Claude Opus 5.6.",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "b310202519812707",
+      "source_id": "anthropic-release-notes",
+      "title": "On Claude Models on Google Cloud (Google managed), we’ve launched fast mode for Claude Opus 5.6.",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "08537614b268d371",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched thinking titles in beta on Claude 4 and later models.",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "ea8d91157a5e6375",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched images from MCP tools in beta for the MCP connector.",
+      "published": "2026-12-18",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "aeb224062a297b1f",
+      "source_id": "anthropic-release-notes",
+      "title": "Approved companies can now offer Enterprise Frontier Safeguards (EFS) to their own eligible customers.",
+      "published": "2026-12-17",
+      "status": "weak_only",
+      "reason": "약한 신호만: beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "cd0fc5625824ae3f",
+      "source_id": "anthropic-release-notes",
+      "title": "OpenTelemetry export is out of beta, and the telemetry destinations API no longer requires the telemetry-destinations-20",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "약한 신호만: beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "86d10d1f0e0b71f5",
+      "source_id": "anthropic-release-notes",
+      "title": "In the Compliance API Activity Feed, platform_telemetry_destination_created and platform_telemetry_destination_updated a",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "91a00fe6c82a40fb",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched support for signing in with Claude in beta.",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "98531ba79efa8e33",
+      "source_id": "anthropic-release-notes",
+      "title": "You can now create an app for signing in with Claude in the Claude Console without requesting access.",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "7007197a17f9149a",
+      "source_id": "anthropic-release-notes",
+      "title": "API tracing now covers the advisor tool’s calls to its model.",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "94f31ad69cade490",
+      "source_id": "anthropic-release-notes",
+      "title": "We’ve launched the Rust SDK in public beta.",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "약한 신호만: launched, beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "5625f138c30eaf60",
+      "source_id": "anthropic-release-notes",
+      "title": "The Usage and Cost Analytics API can now break down usage and cost by tag, such as a cost code, across projects and the ",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "약한 신호만: beta",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "7ba0f9d27a48ae2a",
+      "source_id": "anthropic-release-notes",
+      "title": "API tracing is now available on Claude Models on Google Cloud (Anthropic managed).",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "약한 신호만: now available",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "ef665fe14663c13e",
+      "source_id": "anthropic-release-notes",
+      "title": "API tracing now covers requests to the OpenAI-compatible endpoint, POST /v1/chat/completions, with an anthropic.chat.com",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "66e868488f50e6d3",
+      "source_id": "anthropic-release-notes",
+      "title": "API tracing now covers the requests and notifications that the API sends to your MCP servers, such as initialize, tools/",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "3319eb0d9b94c789",
+      "source_id": "openai-api-changelog",
+      "title": "Organizations approved for GPT-6.2 Cyber can use the Responses API to investigate vulnerabilities in code and binaries a",
+      "published": "2026-12-21",
+      "status": "weak_only",
+      "reason": "약한 신호만: new model",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "e550cc1e18ec52f1",
+      "source_id": "openai-api-changelog",
+      "title": "GPT-Live-1.2 accepts live video input during a voice conversation.",
+      "published": "2026-12-18",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "53da779b12f6fde0",
+      "source_id": "openai-api-changelog",
+      "title": "Use an Admin API key to list the webhook event types available to your organization, create an endpoint, and send a test",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "501532aafcc2069d",
+      "source_id": "together-changelog",
+      "title": "Post-training: multi-LoRA deployment for DeepSeek V4.1 Flash 1214",
+      "published": "2026-12-23",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "09740b47c5f8949a",
+      "source_id": "together-changelog",
+      "title": "Post-training: FP4 preparation for DeepSeek V4.1 Flash",
+      "published": "2026-12-23",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "1a170dfc2e691e78",
+      "source_id": "together-changelog",
+      "title": "Post-training: DeepSeek V4.1 Flash 1214",
+      "published": "2026-12-19",
+      "status": "weak_only",
+      "reason": "약한 신호만: now available",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "1bac83005d929d00",
+      "source_id": "together-changelog",
+      "title": "Post-training: Qwen4 35B A3B",
+      "published": "2026-12-17",
+      "status": "weak_only",
+      "reason": "약한 신호만: new model",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "32b02c13a11bac45",
+      "source_id": "together-changelog",
+      "title": "New serverless models",
+      "published": "2026-12-16",
+      "status": "weak_only",
+      "reason": "약한 신호만: now available",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "c588fc3b292b8cef",
+      "source_id": "together-changelog",
+      "title": "Post-training: prefixed model resource and session IDs",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "강한 신호 없음",
+      "categories": [],
+      "score": 3
+    },
+    {
+      "id": "551065ea66fe8511",
+      "source_id": "together-changelog",
+      "title": "Organization billing usage API now generally available",
+      "published": "2026-12-15",
+      "status": "weak_only",
+      "reason": "약한 신호만: beta, generally available",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "83b1e1844628890f",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/workflow-harness@1.0.228",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "58fe4bb214ac96c8",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/workflow@2.0.144",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "740fdb92f072e474",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/vue@4.0.212",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "32e928b73b70b1a0",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/vue@3.0.355",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "e9ea0ff3305807d9",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/tui@1.0.213",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "83bc59654e0a6ea4",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/tool-web-fetch@2.0.22",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "dae5b9e6352c84e9",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/tool-bash@2.0.22",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "b16674cbc0e0b6d5",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/svelte@5.0.212",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "6acf933518d07e91",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/svelte@4.0.355",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "fc4881d9938ec7f5",
+      "source_id": "vercel-ai-sdk-releases",
+      "title": "@ai-sdk/sandbox-vercel@1.0.228",
+      "published": "2026-12-29",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: updated dependencies",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "13766f1d3362cff2",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.358",
+      "published": "2026-12-24",
+      "status": "weak_only",
+      "reason": "약한 신호만: improved",
+      "categories": [],
+      "score": 1
+    },
+    {
+      "id": "cea2937c35fef449",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.357",
+      "published": "2026-12-23",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: bug fixes and reliability improvements",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "6f33861ab6d7ccb0",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.356",
+      "published": "2026-12-23",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: bug fixes and reliability improvements",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "58c501ed3ee2141c",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.355",
+      "published": "2026-12-22",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: bug fixes and reliability improvements",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "25c587926325c697",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.351",
+      "published": "2026-12-17",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: bug fixes and reliability improvements",
+      "categories": [],
+      "score": 2
+    },
+    {
+      "id": "1fe8508cb8f2e63c",
+      "source_id": "claude-code-releases",
+      "title": "v2.1.350",
+      "published": "2026-12-17",
+      "status": "noise",
+      "reason": "릴리스 보일러플레이트: bug fixes and reliability improvements",
+      "categories": [],
+      "score": 2
+    }
+  ],
+  "digest": [
+    {
+      "id": "129dced6cf646aef",
+      "source_id": "together-changelog",
+      "source_name": "Together AI Changelog",
+      "vendor": "Together AI",
+      "url": "https://docs.together.ai/docs/changelog#december-28-2026",
+      "published": "2026-12-29",
+      "original_title": "Fine-tuning files are deleted after 90 days without use",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Fine-tuning files are deleted after 90 days without use",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'are deleted' 등",
+        "원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…",
+        "출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://docs.together.ai/docs/changelog#december-28-2026",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "are deleted",
+            "deleted after 90 days"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "20ba60712499673e",
+      "source_id": "anthropic-release-notes",
+      "source_name": "Anthropic Release Notes",
+      "vendor": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product",
+      "published": "2026-12-22",
+      "original_title": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "deadline_soon": false,
+      "affected": [],
+      "replacement": null,
+      "title_ko": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+      "summary_kr_3lines": [
+        "감지 신호: 브레이킹 — 'update your integration' 등",
+        "원문 발췌: Claude Enterprise cost and usage reports can now have null in model, product, and context_window. This applies to data from November 1, 2026 (UTC), in the Usage and Cost …",
+        "출처 Anthropic Release Notes · 공지일 2026-12-22 · 규칙 점수 7"
+      ],
+      "impact_kr": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action_kr": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "confidence": 0.72,
+      "source_url": "https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "breaking"
+        ],
+        "hits": {
+          "breaking": [
+            "update your integration"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": false
+      },
+      "passed": true,
+      "in_window": true,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "776e8c6174adb83c",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "published": "2026-10-01",
+      "original_title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-06",
+      "days_left": 8,
+      "deadline_soon": true,
+      "affected": [
+        "tts-1",
+        "tts-1-hd",
+        "gpt-4o-mini-tts",
+        "gpt-4o-mini-tts-2025-03-20",
+        "gpt-4o-mini-tts-2025-12-15"
+      ],
+      "replacement": "gpt-realtime-2.1-mini",
+      "title_ko": "OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)",
+        "대상 모델 5개: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15",
+        "권장 대체: gpt-realtime-2.1-mini · 공지일 2026-10-01 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "1151216f736a8111",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "published": "2026-11-18",
+      "original_title": "OpenAI feature/endpoint deprecation: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority — shutdown Jan 11, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-11",
+      "days_left": 13,
+      "deadline_soon": true,
+      "affected": [
+        "GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority"
+      ],
+      "replacement": "The same models with EU data residency and Standard processing (service_tier: default), or the GPT-6.2 model family.",
+      "title_ko": "OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)",
+        "대상 기능·엔드포인트: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority",
+        "권장 대체: The same models with EU data residency and Standard processing (service_tier: default), 또는 the GPT-6… · 공지일 2026-11-18 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.",
+      "action_kr": "이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    },
+    {
+      "id": "4722f335bf2610f8",
+      "source_id": "openai-api-deprecations",
+      "source_name": "OpenAI API Deprecations",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "published": "2026-10-14",
+      "original_title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+      "severity": "breaking",
+      "grade": "P1",
+      "action_required": true,
+      "deadline": "2027-01-14",
+      "days_left": 16,
+      "deadline_soon": true,
+      "affected": [
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4.1",
+        "gpt-4.1-2025-04-14",
+        "gpt-4.1-mini",
+        "gpt-4.1-mini-2025-04-14"
+      ],
+      "replacement": "gpt-6-luna",
+      "title_ko": "OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)",
+      "summary_kr_3lines": [
+        "셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)",
+        "대상 모델 9개: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini, gpt-4o-mini-2024-07-18, gpt-4.1 …",
+        "권장 대체: gpt-6-luna · 공지일 2026-10-14 · 상태 Deprecated"
+      ],
+      "impact_kr": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action_kr": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.",
+      "confidence": 0.92,
+      "source_url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "is_noise": false,
+      "engine": "rule",
+      "rule": {
+        "score": 7,
+        "source_weight": 3,
+        "status": "passed",
+        "reason": "",
+        "categories": [
+          "deprecation"
+        ],
+        "hits": {
+          "deprecation": [
+            "deprecation",
+            "shutdown"
+          ]
+        },
+        "weak_hits": [],
+        "structured_deprecation": true
+      },
+      "passed": true,
+      "in_window": false,
+      "rule_status": "passed",
+      "rule_reason": "",
+      "selected": true
+    }
+  ],
+  "messages_html": [
+    "🛰 <b>체인지레이더 KR</b> · 2026-12-29 (화) 22:03\n\n🟠 <b>P1 · 브레이킹·디프리케이션 — Together AI Changelog</b>\n<b>Fine-tuning files are deleted after 90 days without use</b>\n• 감지 신호: 브레이킹 — 'are deleted' 등\n• 원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…\n• 출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7\n• <b>실무 영향</b>: 이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.\n• <b>지금 할 일</b>: 원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.\n🔗 <a href=\"https://docs.together.ai/docs/changelog#december-28-2026\">원문 · Together AI Changelog</a>\n\n🟠 <b>P1 · 브레이킹·디프리케이션 — Anthropic Release Notes</b>\n<b>Claude Enterprise cost and usage reports can now have null in model, product, and context_window.</b>\n• 감지 신호: 브레이킹 — 'update your integration' 등\n• 원문 발췌: Claude Enterprise cost and usage reports can now have null in model, product, and context_window. This applies to data from November 1, 2026 (UTC), in the Usage and Cost …\n• 출처 Anthropic Release Notes · 공지일 2026-12-22 · 규칙 점수 7\n• <b>실무 영향</b>: 이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.\n• <b>지금 할 일</b>: 원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.\n🔗 <a href=\"https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product\">원문 · Anthropic Release Notes</a>\n\n🟠 <b>P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations</b> · ⏳ <b>2027-01-06</b> (D-8)\n<b>OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)</b>\n• 셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)\n• 대상 모델 5개: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15\n• 권장 대체: gpt-realtime-2.1-mini · 공지일 2026-10-01 · 상태 Deprecated\n• <b>실무 영향</b>: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.\n• <b>지금 할 일</b>: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.\n🔗 <a href=\"https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models\">원문 · OpenAI API Deprecations</a>\n\n🟠 <b>P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations</b> · ⏳ <b>2027-01-11</b> (D-13)\n<b>OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운</b>\n• 셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)\n• 대상 기능·엔드포인트: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority\n• 권장 대체: The same models with EU data residency and Standard processing (service_tier: default), 또는 the GPT-6… · 공지일 2026-11-18 · 상태 Deprecated\n• <b>실무 영향</b>: 이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.\n• <b>지금 할 일</b>: 이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.\n🔗 <a href=\"https://developers.openai.com/api/docs/deprecations\">원문 · OpenAI API Deprecations</a>\n\n🟠 <b>P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations</b> · ⏳ <b>2027-01-14</b> (D-16)\n<b>OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)</b>\n• 셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)\n• 대상 모델 9개: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini, gpt-4o-mini-2024-07-18, gpt-4.1 …\n• 권장 대체: gpt-6-luna · 공지일 2026-10-14 · 상태 Deprecated\n• <b>실무 영향</b>: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.\n• <b>지금 할 일</b>: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.\n🔗 <a href=\"https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations\">원문 · OpenAI API Deprecations</a>\n\n<i>📊 후보 22건 중 5건 선별 · 규칙 필터 프리뷰(LLM 키 없음)</i>"
+  ],
+  "messages_plain": [
+    "🛰 체인지레이더 KR · 2026-12-29 (화) 22:03\n🟠 P1 · 브레이킹·디프리케이션 — Together AI Changelog\nFine-tuning files are deleted after 90 days without use\n• 감지 신호: 브레이킹 — 'are deleted' 등\n• 원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…\n• 출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7\n• 실무 영향: 이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.\n• 지금 할 일: 원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.\n🔗 원문 · Together AI Changelog (https://docs.together.ai/docs/changelog#december-28-2026)\n🟠 P1 · 브레이킹·디프리케이션 — Anthropic Release Notes\nClaude Enterprise cost and usage reports can now have null in model, product, and context_window.\n• 감지 신호: 브레이킹 — 'update your integration' 등\n• 원문 발췌: Claude Enterprise cost and usage reports can now have null in model, product, and context_window. This applies to data from November 1, 2026 (UTC), in the Usage and Cost …\n• 출처 Anthropic Release Notes · 공지일 2026-12-22 · 규칙 점수 7\n• 실무 영향: 이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.\n• 지금 할 일: 원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.\n🔗 원문 · Anthropic Release Notes (https://platform.claude.com/docs/en/release-notes/overview#analytics-api-rows-without-model-or-product)\n🟠 P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations · ⏳ 2027-01-06 (D-8)\nOpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)\n• 셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)\n• 대상 모델 5개: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15\n• 권장 대체: gpt-realtime-2.1-mini · 공지일 2026-10-01 · 상태 Deprecated\n• 실무 영향: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.\n• 지금 할 일: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.\n🔗 원문 · OpenAI API Deprecations (https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models)\n🟠 P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations · ⏳ 2027-01-11 (D-13)\nOpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운\n• 셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)\n• 대상 기능·엔드포인트: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority\n• 권장 대체: The same models with EU data residency and Standard processing (service_tier: default), 또는 the GPT-6… · 공지일 2026-11-18 · 상태 Deprecated\n• 실무 영향: 이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.\n• 지금 할 일: 이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.\n🔗 원문 · OpenAI API Deprecations (https://developers.openai.com/api/docs/deprecations)\n🟠 P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations · ⏳ 2027-01-14 (D-16)\nOpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)\n• 셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)\n• 대상 모델 9개: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini, gpt-4o-mini-2024-07-18, gpt-4.1 …\n• 권장 대체: gpt-6-luna · 공지일 2026-10-14 · 상태 Deprecated\n• 실무 영향: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.\n• 지금 할 일: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.\n🔗 원문 · OpenAI API Deprecations (https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations)\n📊 후보 22건 중 5건 선별 · 규칙 필터 프리뷰(LLM 키 없음)"
+  ]
+}

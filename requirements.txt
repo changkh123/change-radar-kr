@@ -1,0 +1,4 @@
+# 체인지레이더 KR — Python 3.11+ (GitHub Actions 에서는 3.12 사용)
+requests>=2.31,<3        # HTTP GET(공개 피드·문서·Telegram Bot API)
+PyYAML>=6.0,<7           # sources.yaml / rules.yaml
+lxml>=5.0,<7             # HTML 파서(OpenAI Deprecations/Changelog, Anthropic Deprecations)

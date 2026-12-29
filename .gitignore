@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 비밀값 — 절대 커밋하지 않는다 (GitHub Secrets 사용)
+.env
+.env.*
+!.env.example
+
+# 로컬 미리보기·임시 파일
+preview/
+preview_*/
+tmp/
+*.tmp
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

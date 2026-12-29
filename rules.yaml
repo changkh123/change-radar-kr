@@ -1,0 +1,271 @@
+# 체인지레이더 KR — 규칙 필터 · 등급 · 발송 설정
+# ---------------------------------------------------------------------------
+# 파이프라인: ① 수집 → ② 중복 제거(state/seen.json) → ③ 규칙 필터(이 파일)
+#             → ④ LLM 분류·한국어 요약(prompt.md, 없으면 규칙 프리뷰)
+#             → ⑤ P0~P3 선별(최대 5건) → ⑥ Telegram HTML 발송 → ⑦ docs/ 아카이브
+# 정규식은 Python re(대소문자 무시)로 평가한다. YAML 단일 따옴표 안에서는 백슬래시를 그대로 쓴다.
+# ---------------------------------------------------------------------------
+version: 1
+updated: "2026-12-29"
+
+# ── 수집·기간 창 ───────────────────────────────────────────────────────────
+window:
+  # 실시간 실행(backtest-days=0)에서 '최근 항목'으로 볼 범위(일). 크론 지연·주말 공백을 흡수한다.
+  live_lookback_days: 2
+  # 디프리케이션 페이지의 '셧다운까지 남은 일수'가 이 값 이하면 공지일과 무관하게 후보로 올린다(디데이 임박).
+  deadline_horizon_days: 45
+  # seen.json 항목 보존 기간(일)
+  seen_ttl_days: 90
+  # 피드가 미래 날짜를 약간 앞서 찍는 경우 허용(일)
+  future_tolerance_days: 1
+
+# ── 개수·예산 상한 ─────────────────────────────────────────────────────────
+limits:
+  max_candidates_per_run: 25     # LLM에 넣을 최대 후보 수(비용·호출 예산 보호)
+  max_digest_items: 5             # 최종 다이제스트 최대 건수
+  max_deadline_items: 3           # 그중 '디데이 임박(디프리케이션 페이지)' 항목 상한 → 새 변경에 자리를 남긴다
+  min_confidence: 0.6             # confidence 하한(미달이면 버림 — 오탐이 신뢰를 깬다)
+  min_score: 5                    # 규칙 점수 하한(소스 가중치 + 키워드 가중치 합)
+  max_body_chars_llm: 1200        # LLM에 보내는 항목당 본문 최대 길이(문자)
+  max_body_chars_llm_groq: 600    # Groq 폴백(8K TPM)에서는 더 짧게
+  llm_batch_size: 4               # 한 번의 LLM 호출에 넣는 항목 수(4~5건)
+  llm_max_calls_per_run: 8        # 실행당 LLM 호출 하드 상한
+  telegram_max_chars: 3900        # Telegram 4096자 한도에서 여유를 둔 분할 기준
+
+# ── LLM 설정 (키가 없으면 규칙 필터 프리뷰로 자동 폴백) ─────────────────────
+llm:
+  gemini_models:                  # 앞에서부터 시도, 404(모델 없음)면 다음 모델로
+    - gemini-3.5-flash-lite
+    - gemini-2.5-flash-lite
+    - gemini-flash-lite-latest
+  groq_models:
+    - openai/gpt-oss-120b
+    - openai/gpt-oss-20b
+  temperature: 0.1
+  request_timeout_seconds: 60
+
+# ── 소스별 가중치 ───────────────────────────────────────────────────────────
+# 공식 deprecations/changelog(3) > SDK 릴리스 Atom(2) > 일반 블로그·커뮤니티(1)
+source_weights:
+  anthropic-release-notes: 3
+  anthropic-model-deprecations: 3
+  openai-api-deprecations: 3
+  openai-api-changelog: 3
+  openrouter-changelog: 2
+  together-changelog: 3
+  vercel-ai-sdk-releases: 2
+  claude-code-releases: 2
+  cursor-changelog: 2
+  mcp-releases: 2
+  # 보너스(비활성)
+  openai-openapi-commits: 2
+  github-changelog: 1
+  gemini-api-changelog: 3
+  gemini-api-deprecations: 3
+  status-openai: 3
+  status-anthropic: 3
+  hada-news: 1
+default_source_weight: 1
+
+# 릴리스 피드(패치 릴리스가 대부분): 보일러플레이트만 있는 패치 릴리스는 노이즈로 컷.
+# 강한 키워드(브레이킹·디프리케이션·가격·보안·기본값/권한 변경)가 있을 때만 통과한다.
+release_feed_sources:
+  - vercel-ai-sdk-releases
+  - claude-code-releases
+  - mcp-releases
+  - openai-openapi-commits
+
+# ── 오탐 방지: 어떤 카테고리에서도 세지 않을 면책·부정 문구 ────────────────
+# 키워드 매칭 전에 본문에서 지운다. (예: "minor releases can include breaking changes" 같은 면책 문장)
+ignore_phrases:
+  - '(may|can|might) include breaking changes'
+  - 'no breaking changes'
+  - 'without breaking changes'
+  - 'before you switch models'
+  - 'out of beta'
+
+# ── 강한 신호 키워드 (카테고리별 가중치·기본 등급) ──────────────────────────
+# 하나라도 걸려야 후보가 된다. '약한 신호'만 있는 항목은 등급과 무관하게 제외.
+keywords:
+  security:
+    weight: 5
+    grade: P0
+    label: "보안"
+    patterns:
+      - 'CVE-\d{4}-\d{3,}'
+      - '\bsecurity (advisory|advisories|bulletin|incident|issue|vulnerability|fix|patch|update|notice|release)\b'
+      - '\bvulnerabilit(y|ies) (affecting|found in|disclosed|patched|reported)\b'
+      - '\b(critical|high[- ]severity) (vulnerability|security (issue|flaw))\b'
+      - '\bdata (breach|leak|exposure)\b'
+      - '\bunauthori[sz]ed access\b'
+      - '\bexposed (api )?(keys?|tokens?|secrets?|credentials?)\b'
+
+  deprecation:
+    weight: 4
+    grade: P1
+    label: "디프리케이션"
+    patterns:
+      - '\bdeprecat(e|ed|es|ing|ion|ions)\b'
+      - '\bsunset(t|ting)?\b'
+      - '\bshut ?down\b'
+      - '\bshutting down\b'
+      - '\bend[- ]of[- ]life\b'
+      - '\bwill be (retired|removed|discontinued|decommissioned)\b'
+      - '\b(scheduled for|scheduled to be) (removal|removed|retired)\b'
+      - '\b(discontinued|decommissioned)\b'
+      - '\bno longer (be )?(available|supported|accepted|valid|offered|provided)\b'
+      - '\b(retirement|removal) date\b'
+
+  breaking:
+    weight: 4
+    grade: P1
+    label: "브레이킹"
+    patterns:
+      - '\bbreaking( changes?)?\b'
+      - '\bno longer (works?|functions?|creates?|returns?|builds?|produces?|serves?|emits?|accepts?)\b'
+      - '\b(are|is|will be) (now )?deleted\b'
+      - '\bauto(matically)?[- ]deleted\b'
+      - '\bdeleted after \d+ days?\b'
+      - '\bstart(s|ed)? to reject\b'
+      - '\bwill (now )?reject\b'
+      - '\breject(s|ed)? (more )?(calls|requests)\b'
+      - '\bupdate (your|any) [^.]{0,40}\b(integration|code|client|sdk|queries|scripts?|calls?|pipelines?)\b'
+      - '\b(tls|certificate)s? (chang(e|ing)|rotat(e|ion)|requirement)\b'
+      - '\brequires? tls \d(\.\d)?\b'
+      - '\bmust (now )?(include|send|pass|use|handle)\b'
+      - '\bnow (requires?|rejects?|enforces?)\b'
+      - '\bstop(s|ped)? (working|with an error)\b'
+      - '\bmigration (is )?required\b'
+
+  pricing:
+    weight: 3
+    grade: P2
+    label: "가격 변경"
+    patterns:
+      - '\bpricing (change|changes|update|updates|increase|decrease|cut|reduction)\b'
+      - '\bprice (cut|increase|rise|hike|drop|change|changes|reduction)\b'
+      - '\b(reduc|lower|rais|increas)(e|ed|ing|es) (the )?(price|pricing|cost|costs|rate|rates)\b'
+      - '\bnew pricing\b'
+      - '\b(now|newly) (costs?|priced) \$\d'
+      - '\b(free tier|free plan|free quota)\b[^.]{0,60}\b(change|limit|reduc|cut|no longer|now|capped)\b'
+      - '\b(charged|billed) (per|for)\b[^.]{0,40}\b(now|new|instead)\b'
+
+  ratelimit:
+    weight: 3
+    grade: P2
+    label: "레이트리밋"
+    patterns:
+      - '\brate[- ]limits?\b[^.]{0,40}\b(chang|increas|decreas|reduc|lower|rais|new|now|update)\w*'
+      - '\b(tokens? per minute|tpm|rpm|rpd)\b[^.]{0,30}\b(chang|increas|decreas|reduc|lower|rais|new|now|capped|limit)\w*'
+      - '\bquota(s)?\b[^.]{0,30}\b(chang|increas|decreas|reduc|lower|rais|new|now|limit)\w*'
+
+  default_change:
+    weight: 3
+    grade: P3
+    label: "기본값 변경"
+    patterns:
+      - '\b(now|becomes?) the default\b'
+      - '\bdefault (model|version|setting) (is|changed|switched|now)\b'
+      - '\bmove[sd]? to (the )?new (default|version)\b'
+
+  permission_change:
+    weight: 3
+    grade: P3
+    label: "권한 변경"
+    patterns:
+      - '\bpermissions? (chang|model|requirement|scope)\w*'
+      - '\b(require|requires|requiring) (a )?new (permission|scope|role)\b'
+      - '\bscope[s]? (chang|renam|remov)\w*'
+      - '\baccess control\b'
+
+  sdk_major:
+    weight: 3
+    grade: P3
+    label: "SDK 메이저"
+    patterns:
+      - '\bmajor (release|version|update|breaking)\b'
+      - '\b\d+\.0\.0\b'
+      - '\bbreaking release\b'
+
+# ── 약한 신호 (단독으로는 후보가 되지 않음, 점수만 깎음) ────────────────────
+# '신기능 출시·베타·프리뷰'는 날짜 걸린 마감·비용·보안·파괴적 변경이 없으면 기본 제외.
+weak_signals:
+  weight: -1
+  patterns:
+    - '\blaunch(ed|es|ing)?\b'
+    - '\bintroduc(ed|es|ing)\b'
+    - '\bnew (model|models|feature|features|beta|sdk|tool|tools|release)\b'
+    - '\bbeta\b'
+    - '\bpreview\b'
+    - '\bnow available\b'
+    - '\bgenerally available\b'
+    - '\badded\b'
+    - '\bannounc(ing|ed|es)\b'
+    - '\bimproved?\b'
+
+# ── 노이즈 제외 규칙 ────────────────────────────────────────────────────────
+noise:
+  # 무조건 제외(다른 강한 신호가 있어도 회의·홍보성 글)
+  hard_patterns:
+    - '\bhiring\b'
+    - '\bwebinar\b'
+    - '\bpodcast\b'
+    - '\bsweepstakes?\b'
+    - '\bgiveaway\b'
+    - '\bswag\b'
+    - "\bwe're (at|hiring)\b"
+    - '\bjoin (us|our (webinar|podcast))\b'
+    - '\boffice hours\b'
+    - '\bnewsletter\b'
+  # 릴리스 피드 전용 보일러플레이트 — 강한 신호가 없으면 노이즈
+  release_boilerplate_patterns:
+    - 'updated dependencies'
+    - 'bug fixes and reliability improvements'
+    - 'bug fixes and minor improvements'
+    - '^\s*what.s changed\s*-?\s*bug fixes'
+    - 'dependency updates'
+
+# ── P0~P3 등급 기준 ─────────────────────────────────────────────────────────
+grades:
+  order: [P0, P1, P2, P3]
+  emoji:
+    P0: "🔴"
+    P1: "🟠"
+    P2: "🟡"
+    P3: "🔵"
+  # 등급별 정의(사람이 읽는 기준 — 코드의 분기와 1:1로 맞춘다)
+  criteria:
+    P0: "보안 공지·취약점(CVE) 또는 셧다운까지 7일 이하 — 즉시(긴급 스캔에서도 발송)"
+    P1: "브레이킹·디프리케이션(마감일 명시, 디데이 8~45일 이내 포함)"
+    P2: "가격·무료 티어·레이트리밋 변경"
+    P3: "실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)"
+  severity_to_grade:
+    security: P0
+    breaking: P1
+    cost: P2
+    feature: P3
+  shutdown_p0_days: 7          # 셧다운 D-day ≤ 7 이면 P0
+  # severity(영문 enum) → 한국어 표기
+  severity_ko:
+    security: "보안"
+    breaking: "브레이킹·디프리케이션"
+    cost: "비용·한도"
+    feature: "실무 변경"
+  # 카테고리 → severity 매핑(규칙 프리뷰용)
+  category_severity:
+    security: security
+    deprecation: breaking
+    breaking: breaking
+    pricing: cost
+    ratelimit: cost
+    default_change: feature
+    permission_change: feature
+    sdk_major: feature
+
+# ── 발송 설정 ───────────────────────────────────────────────────────────────
+delivery:
+  # 다이제스트: 0건이면 '해당 변경 없음' 1줄 발송 / 긴급: 0건이면 무발송(무음)
+  send_when_empty:
+    digest: true
+    urgent: false
+  urgent_only_grades: [P0]

@@ -1,0 +1,431 @@
+{
+  "generated_at": "2026-12-29T22:03:50.096327+09:00",
+  "mode": "digest",
+  "backtest_days": 3,
+  "window_days": 3,
+  "sources": [
+    {
+      "id": "anthropic-release-notes",
+      "name": "Anthropic Release Notes",
+      "url": "https://platform.claude.com/docs/en/release-notes/feed.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 322748,
+      "elapsed_ms": 172,
+      "parsed": 238,
+      "recent_3d": 0,
+      "recent_14d": 27,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-22",
+          "title": "Claude Enterprise cost and usage reports can now have null in model, product, and context_window.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-22",
+          "title": "The Claude Tag API can now manage a Claude Tag Bundle’s service credentials and allowed or blocked domains.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-22",
+          "title": "We’ve launched Resumable Messages in beta with the resumption-2026-10-08 beta header.",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "anthropic-model-deprecations",
+      "name": "Anthropic Model Deprecations",
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+      "parser": "html",
+      "handler": "anthropic_deprecations",
+      "http_status": 200,
+      "bytes": 672167,
+      "elapsed_ms": 260,
+      "parsed": 13,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 1,
+      "rule_passed": 1,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 1,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-11-23",
+          "title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+          "deadline": "2027-01-22"
+        },
+        {
+          "published": "2026-09-30",
+          "title": "Anthropic deprecation: Claude Sonnet 4.5 model — retirement November 30, 2026",
+          "deadline": "2026-11-30"
+        },
+        {
+          "published": "2026-06-05",
+          "title": "Anthropic deprecation: Claude Opus 4.1 model — retirement August 5, 2026",
+          "deadline": "2026-08-05"
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "feb91e312cd6a6db",
+          "title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "openai-api-deprecations",
+      "name": "OpenAI API Deprecations",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "parser": "html",
+      "handler": "openai_deprecations",
+      "http_status": 200,
+      "bytes": 461753,
+      "elapsed_ms": 77,
+      "parsed": 43,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 6,
+      "rule_passed": 6,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 6,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-10-01",
+          "title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+          "deadline": "2027-01-06"
+        },
+        {
+          "published": "2026-10-14",
+          "title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+          "deadline": "2027-01-14"
+        },
+        {
+          "published": "2026-07-20",
+          "title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
+          "deadline": "2027-01-20"
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "776e8c6174adb83c",
+          "title": "OpenAI model deprecation: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20 … — shutdown Jan 6, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "4722f335bf2610f8",
+          "title": "OpenAI model deprecation: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini … — shutdown Jan 14, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "bbbd140da6bfeaab",
+          "title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
+          "grade": "P1"
+        },
+        {
+          "id": "084e6331512a898f",
+          "title": "OpenAI model deprecation: gpt-5.5-cyber-preview — shutdown Feb 1, 2027",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "openai-api-changelog",
+      "name": "OpenAI API Changelog",
+      "url": "https://developers.openai.com/api/docs/changelog",
+      "parser": "html",
+      "handler": "openai_changelog",
+      "http_status": 200,
+      "bytes": 749668,
+      "elapsed_ms": 100,
+      "parsed": 218,
+      "recent_3d": 0,
+      "recent_14d": 4,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-21",
+          "title": "Organizations approved for GPT-6.2 Cyber can use the Responses API to investigate vulnerabilities in code and binaries and verify patches.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-18",
+          "title": "GPT-Live-1.2 accepts live video input during a voice conversation.",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-15",
+          "title": "Use an Admin API key to list the webhook event types available to your organization, create an endpoint, and send a test event.",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "openrouter-changelog",
+      "name": "OpenRouter Changelog",
+      "url": "https://openrouter.ai/docs/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 104064,
+      "elapsed_ms": 121,
+      "parsed": 15,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-03",
+          "title": "New endpoints",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-02",
+          "title": "New endpoints",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-02",
+          "title": "New endpoints",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "together-changelog",
+      "name": "Together AI Changelog",
+      "url": "https://docs.together.ai/docs/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 27454,
+      "elapsed_ms": 104,
+      "parsed": 15,
+      "recent_3d": 1,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 1,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 1,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-29",
+          "title": "Fine-tuning files are deleted after 90 days without use",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "Post-training: multi-LoRA deployment for DeepSeek V4.1 Flash 1214",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "Post-training: FP4 preparation for DeepSeek V4.1 Flash",
+          "deadline": null
+        }
+      ],
+      "sample_passed": [
+        {
+          "id": "129dced6cf646aef",
+          "title": "Fine-tuning files are deleted after 90 days without use",
+          "grade": "P1"
+        }
+      ]
+    },
+    {
+      "id": "vercel-ai-sdk-releases",
+      "name": "Vercel AI SDK Releases",
+      "url": "https://github.com/vercel/ai/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 10740,
+      "elapsed_ms": 71,
+      "parsed": 10,
+      "recent_3d": 10,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 10,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/workflow-harness@1.0.228",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/workflow@2.0.144",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-29",
+          "title": "@ai-sdk/vue@4.0.212",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "claude-code-releases",
+      "name": "Claude Code Releases",
+      "url": "https://github.com/anthropics/claude-code/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 121983,
+      "elapsed_ms": 101,
+      "parsed": 10,
+      "recent_3d": 0,
+      "recent_14d": 10,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-24",
+          "title": "v2.1.358",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "v2.1.357",
+          "deadline": null
+        },
+        {
+          "published": "2026-12-23",
+          "title": "v2.1.356",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "cursor-changelog",
+      "name": "Cursor Changelog",
+      "url": "https://cursor.com/changelog/rss.xml",
+      "parser": "rss",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 131403,
+      "elapsed_ms": 74,
+      "parsed": 50,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-12-07",
+          "title": "Multiplayer Agents Everywhere you Work",
+          "deadline": null
+        },
+        {
+          "published": "2026-11-06",
+          "title": "Voice Chat with Agents",
+          "deadline": null
+        },
+        {
+          "published": "2026-11-05",
+          "title": "Build Live Apps in Cursor",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    },
+    {
+      "id": "mcp-releases",
+      "name": "MCP Spec Releases",
+      "url": "https://github.com/modelcontextprotocol/modelcontextprotocol/releases.atom",
+      "parser": "atom",
+      "handler": null,
+      "http_status": 200,
+      "bytes": 11611,
+      "elapsed_ms": 67,
+      "parsed": 9,
+      "recent_3d": 0,
+      "recent_14d": 0,
+      "deadline_soon": 0,
+      "rule_passed": 0,
+      "rule_noise": 0,
+      "rule_weak": 0,
+      "rule_below_threshold": 0,
+      "candidates": 0,
+      "error": null,
+      "warning": null,
+      "sample_parsed": [
+        {
+          "published": "2026-07-29",
+          "title": "2026-07-28",
+          "deadline": null
+        },
+        {
+          "published": "2026-07-29",
+          "title": "2026-07-28 RC",
+          "deadline": null
+        },
+        {
+          "published": "2025-11-26",
+          "title": "2025-11-25",
+          "deadline": null
+        }
+      ],
+      "sample_passed": []
+    }
+  ]
+}
