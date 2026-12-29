@@ -1,5 +1,59 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>체인지레이더 KR</title><link>index.html</link><description>LLM·에이전트 스택 체인지 레이더 (한국어판) — 매일 아침 다이제스트</description><language>ko</language><atom:link href="/feed.xml" rel="self" type="application/rss+xml"/><item><title>체인지레이더 KR — 2026-12-29</title><link>2026-12-29.html</link><guid isPermaLink="true">2026-12-29.html</guid><pubDate>Tue, 29 Dec 2026 07:30:00 +0900</pubDate><description><![CDATA[
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>체인지레이더 KR</title><link>index.html</link><description>LLM·에이전트 스택 체인지 레이더 (한국어판) — 매일 아침 다이제스트</description><language>ko</language><atom:link href="/feed.xml" rel="self" type="application/rss+xml"/><item><title>체인지레이더 KR — 2026-12-30</title><link>2026-12-30.html</link><guid isPermaLink="true">2026-12-30.html</guid><pubDate>Wed, 30 Dec 2026 07:30:00 +0900</pubDate><description><![CDATA[
+<h1>🛰 체인지레이더 KR — 2026-12-30 (수)</h1>
+<p class="meta">후보 6건 중 5건 선별 · 생성 2026-12-30 08:46 KST · Gemini Flash-Lite 요약</p>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-01-20 (D-21)</span></div>
+<h2>OpenAI: 레거시 오디오·실시간 모델 대거 종료, 2027-01-20</h2><ul>
+<li>대상 모델: gpt-realtime, gpt-audio, gpt-4o-audio, gpt-4o-realtime 등</li>
+<li>셧다운일: 2027년 1월 20일</li>
+<li>권장 대체 모델: gpt-realtime-2.1, gpt-audio-1.5 등</li>
+<li><b>실무 영향</b>: 실시간 및 오디오 관련 레거시 엔드포인트와 모델이 작동을 멈춥니다.</li>
+<li><b>지금 할 일</b>: 코드베이스 내 오디오·실시간 모델 ID를 최신 버전으로 일괄 마이그레이션하세요.</li>
+<li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models">원문 · OpenAI API Deprecations</a></li>
+</ul></article>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — Anthropic Model Deprecations <span class="dl">⏳ 2027-01-22 (D-23)</span></div>
+<h2>Anthropic: Claude Opus 4.5 모델, 2027-01-22 종료</h2><ul>
+<li>대상 모델: claude-opus-4-5-20251101</li>
+<li>종료일: 2027년 1월 22일</li>
+<li>권장 대체 모델: claude-opus-5-6 또는 claude-opus-5-5</li>
+<li><b>실무 영향</b>: 해당 모델을 사용하는 API 호출이 중단되며 에러가 발생합니다.</li>
+<li><b>지금 할 일</b>: API 호출 코드를 gpt-opus-5-6 또는 claude-opus-5-5로 변경하고 테스트를 수행하세요.</li>
+<li>🔗 <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model">원문 · Anthropic Model Deprecations</a></li>
+</ul></article>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-02-01 (D-33)</span></div>
+<h2>OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료</h2><ul>
+<li>대상 모델: gpt-5.5-cyber-preview</li>
+<li>셧다운일: 2027년 2월 1일</li>
+<li>권장 대체 모델: 이용 가능한 최신 사이버 보안 모델</li>
+<li><b>실무 영향</b>: 해당 프리뷰 모델을 사용하는 보안 관련 분석 기능이 중단됩니다.</li>
+<li><b>지금 할 일</b>: 사용 가능한 대체 사이버 보안 모델로 파라미터를 변경하고 연동을 점검하세요.</li>
+<li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber">원문 · OpenAI API Deprecations</a></li>
+</ul></article>
+<article class="item p2">
+<div class="tag">P2 · 비용·한도 — Together AI Changelog</div>
+<h2>Together AI: B200-SXM GPU 후학습 비용 시간당 $9에서 $11로 인상</h2><ul>
+<li>deepseek-ai/DeepSeek-V4.1-Flash-1214 모델이 서버리스에 추가되었으며 100만 컨텍스트와 HIPAA 대응 인프런스를 지원함.</li>
+<li>NVIDIA-Nemotron-3.5-Super-VL-120B-A12B 모델의 LoRA FP4 준비 과정이 추가됨.</li>
+<li>B200-SXM GPU 후학습 비용이 GPU 시간당 $9에서 $11로 인상됨.</li>
+<li><b>실무 영향</b>: B200-SXM GPU를 활용한 후학습 비용이 증가하며, 신규 모델 도입 및 가격 구조 변동이 발생함.</li>
+<li><b>지금 할 일</b>: B200-SXM GPU 기반 후학습 워크로드의 예산 변화를 검토하고 신규 모델 도입 여부를 확인.</li>
+<li>🔗 <a href="https://docs.together.ai/docs/changelog#december-15-2026">원문 · Together AI Changelog</a></li>
+</ul></article>
+<article class="item p2">
+<div class="tag">P2 · 비용·한도 — Together AI Changelog</div>
+<h2>Together AI: GLM-5.3 가격 인하 및 신규 서버리스 모델·조직 API 키 도입</h2><ul>
+<li>deepseek-ai/DeepSeek-V4.1-Flash-1017-spot 모델이 서버리스에 추가되어 100만 컨텍스트 및 NVFP4 양자화를 지원함.</li>
+<li>조직 수준의 관리 작업을 위한 Organization API 키가 도입됨.</li>
+<li>zai-org/GLM-5.3 모델의 가격이 인하됨 (입력 $1.40→$1.26, 출력 $4.40→$3.96).</li>
+<li><b>실무 영향</b>: GLM-5.3 모델 사용 비용이 인하되었으며, 조직 단위 API 키를 통해 관리 권한 분리가 가능해짐.</li>
+<li><b>지금 할 일</b>: GLM-5.3 모델의 인하된 요금이 적용되는지 확인하고 조직 API 키 도입 필요성 검토.</li>
+<li>🔗 <a href="https://docs.together.ai/docs/changelog#december-10-2026">원문 · Together AI Changelog</a></li>
+</ul></article>
+<footer>AI 요약입니다. 숫자·모델 ID·날짜는 원문 링크에서 꼭 확인하세요.<br><a href="index.html">아카이브 목록</a> · <a href="feed.xml">RSS</a></footer>
+]]></description></item><item><title>체인지레이더 KR — 2026-12-29</title><link>2026-12-29.html</link><guid isPermaLink="true">2026-12-29.html</guid><pubDate>Tue, 29 Dec 2026 07:30:00 +0900</pubDate><description><![CDATA[
 <h1>🛰 체인지레이더 KR — 2026-12-29 (화)</h1>
 <p class="meta">후보 8건 중 4건 선별 · 생성 2026-12-29 23:27 KST · 규칙 필터 프리뷰(LLM 키 없음)</p>
 <article class="item p1">
