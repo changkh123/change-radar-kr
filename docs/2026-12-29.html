@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>체인지레이더 KR — 2026-12-29 (화)</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;max-width:760px;margin:0 auto;padding:24px 16px;line-height:1.6;color:#1a1a1a;background:#fafafa}
+@media (prefers-color-scheme:dark){body{color:#e6e6e6;background:#111}a{color:#8ab4f8}.item{background:#1c1c1c;border-color:#333}}
+h1{font-size:1.35rem;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 6px}
+.meta{color:#777;font-size:.86rem;margin:0 0 20px}
+.item{background:#fff;border:1px solid #e3e3e3;border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.item ul{margin:6px 0 0;padding-left:18px}
+.item li{margin:2px 0}
+.tag{font-size:.85rem;font-weight:700}
+.p0 .tag{color:#d93025}.p1 .tag{color:#e37400}.p2 .tag{color:#b08d00}.p3 .tag{color:#1a73e8}
+.dl{font-size:.85rem;color:#c5221f;font-weight:600}
+em{color:#777}
+a{color:#1a73e8}
+footer{margin-top:24px;color:#888;font-size:.82rem}
+</style></head><body><main id="digest">
+<h1>🛰 체인지레이더 KR — 2026-12-29 (화)</h1>
+<p class="meta">후보 8건 중 4건 선별 · 생성 2026-12-29 23:27 KST · 규칙 필터 프리뷰(LLM 키 없음)</p>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — Together AI Changelog</div>
+<h2>Fine-tuning files are deleted after 90 days without use</h2><ul>
+<li>감지 신호: 브레이킹 — 'are deleted' 등</li>
+<li>원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…</li>
+<li>출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7</li>
+<li><b>실무 영향</b>: 이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.</li>
+<li><b>지금 할 일</b>: 원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.</li>
+<li>🔗 <a href="https://docs.together.ai/docs/changelog#december-28-2026">원문 · Together AI Changelog</a></li>
+</ul></article>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-01-06 (D-8)</span></div>
+<h2>OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)</h2><ul>
+<li>셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)</li>
+<li>대상 모델 5개: tts-1, tts-1-hd, gpt-4o-mini-tts, gpt-4o-mini-tts-2025-03-20, gpt-4o-mini-tts-2025-12-15</li>
+<li>권장 대체: gpt-realtime-2.1-mini · 공지일 2026-10-01 · 상태 Deprecated</li>
+<li><b>실무 영향</b>: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.</li>
+<li><b>지금 할 일</b>: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.</li>
+<li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models">원문 · OpenAI API Deprecations</a></li>
+</ul></article>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-01-11 (D-13)</span></div>
+<h2>OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운</h2><ul>
+<li>셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)</li>
+<li>대상 기능·엔드포인트: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency and service_tier: fast or priority</li>
+<li>권장 대체: The same models with EU data residency and Standard processing (service_tier: default), 또는 the GPT-6… · 공지일 2026-11-18 · 상태 Deprecated</li>
+<li><b>실무 영향</b>: 이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.</li>
+<li><b>지금 할 일</b>: 이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.</li>
+<li>🔗 <a href="https://developers.openai.com/api/docs/deprecations">원문 · OpenAI API Deprecations</a></li>
+</ul></article>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-01-14 (D-16)</span></div>
+<h2>OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)</h2><ul>
+<li>셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)</li>
+<li>대상 모델 9개: gpt-4o, gpt-4o-2024-08-06, gpt-4o-2024-11-20, gpt-4o-mini, gpt-4o-mini-2024-07-18, gpt-4.1 …</li>
+<li>권장 대체: gpt-6-luna · 공지일 2026-10-14 · 상태 Deprecated</li>
+<li><b>실무 영향</b>: 이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.</li>
+<li><b>지금 할 일</b>: GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.</li>
+<li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations">원문 · OpenAI API Deprecations</a></li>
+</ul></article>
+<footer>AI 요약입니다. 숫자·모델 ID·날짜는 원문 링크에서 꼭 확인하세요.<br><a href="index.html">아카이브 목록</a> · <a href="feed.xml">RSS</a></footer>
+</main></body></html>
