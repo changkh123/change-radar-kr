@@ -1,6 +1,6 @@
 {
   "site": "팟캐스트 오이지 · Podcast Oh Easy",
-  "updated_at": "2026-12-30T11:26:17+09:00",
+  "updated_at": "2026-12-30T11:53:39+09:00",
   "hosts": [
     "수진",
     "민재"
@@ -11,9 +11,9 @@
       "title": "2026-12-30 (수) 5분 브리핑",
       "audio": "audio/2026-12-30.mp3",
       "script": "audio/2026-12-30.txt",
-      "duration_sec": 298.1,
-      "size_bytes": 1789104,
-      "items_count": 6,
+      "duration_sec": 111.5,
+      "size_bytes": 669360,
+      "items_count": 1,
       "engine": "gemini-tts:gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts"
     }
   ]
