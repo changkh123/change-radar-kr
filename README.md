@@ -21,7 +21,7 @@ change-radar-kr/
 ├── prompt.md                      # LLM 배치 분류·한국어 요약 시스템 프롬프트
 ├── requirements.txt               # requests · PyYAML · lxml
 ├── .env.example                   # 환경변수 예시
-├── .github/workflows/radar.yml    # 평일 07:30 다이제스트 + 12:30 긴급(P0) + workflow_dispatch
+├── .github/workflows/radar.yml    # 평일 07:43 다이제스트 + 12:43 긴급(P0) + workflow_dispatch
 ├── state/seen.json                # 중복 제거 상태(발송 성공 시에만 갱신 · 90일 TTL)
 ├── docs/                          # 아카이브 (YYYY-MM-DD.md/.html · index.html · feed.xml RSS 2.0)
 ├── backtest_report.md             # 2026-12-29 라이브 백테스트 결과(3일치·14일치·긴급 경로)
@@ -72,7 +72,7 @@ change-radar-kr/
 ### ⑤ 첫 실행 확인 (30초)
 - GitHub → **Actions → change-radar-kr → Run workflow** → `mode=digest`, **`dry_run=true`** 로 한 번 돌려 로그만 확인.
 - 이상 없으면 같은 화면에서 `dry_run=false` 로 한 번 더 → 채널에 실제 메시지가 도착하면 끝.
-- 이후는 cron이 알아서 돈다: **평일 07:30 KST 다이제스트**, **평일 12:30 KST 긴급(P0만, 없으면 무음)**.
+- 이후는 cron이 알아서 돈다: **평일 07:43 KST 다이제스트**, **평일 12:43 KST 긴급(P0만, 없으면 무음)**.
 
 ## 3. 로컬 실행 (드라이런)
 

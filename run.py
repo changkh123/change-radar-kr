@@ -1698,9 +1698,188 @@ def rebuild_index_and_feed(docs: Path, site_url: str, now: datetime) -> None:
     (docs / "feed.xml").write_text(feed, encoding="utf-8")
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# 같은 날 재실행 병합 — 지연 실행이 이미 나간 다이제스트를 덮어쓰지 않게
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _record_is_launch(rec: dict) -> bool:
+    return str(rec.get("severity") or "").lower() == "launch"
+
+
+def _record_disp_key(rec: dict, rules: dict, horizon: int) -> tuple:
+    """아카이브 레코드 표시 순서 키: 변경·종료 먼저 → 신규 출시 뒤, 등급 → 마감 임박 → 마감일 → 최신 게시."""
+    order = (rules.get("grades") or {}).get("order") or ["P0", "P1", "P2", "P3"]
+    rank = {g: i for i, g in enumerate(order)}
+    grade = str(rec.get("priority") or rec.get("grade") or "")
+    deadline = rec.get("deadline") or None
+    days_left = rec.get("days_left")
+    try:
+        deadline_soon = bool(deadline and days_left is not None and 0 <= int(days_left) <= horizon)
+    except Exception:
+        deadline_soon = False
+    try:
+        pub_ord = date.fromisoformat(str(rec.get("published") or "")).toordinal()
+    except Exception:
+        pub_ord = 0
+    try:
+        conf = float(rec.get("confidence") or 0)
+    except Exception:
+        conf = 0.0
+    return (1 if _record_is_launch(rec) else 0, rank.get(grade, 9), 1 if deadline_soon else 0,
+            deadline or "9999-12-31", -pub_ord, -conf)
+
+
+def record_to_result(rec: dict) -> dict:
+    """docs/data/YYYY-MM-DD.json 레코드 → 렌더러·오디오 생성기가 쓰는 result dict."""
+    return {
+        "id": str(rec.get("id") or ""),
+        "grade": rec.get("priority") or rec.get("grade") or "",
+        "severity": rec.get("severity") or "",
+        "source_name": rec.get("source") or rec.get("source_name") or "",
+        "source_id": rec.get("source_id") or "",
+        "vendor": rec.get("vendor") or "",
+        "title_ko": rec.get("title") or "",
+        "original_title": rec.get("original_title") or "",
+        "summary_kr_3lines": list(rec.get("summary") or []),
+        "impact_kr": rec.get("why_it_matters") or "",
+        "action_kr": rec.get("action") or "",
+        "deadline": rec.get("deadline") or None,
+        "days_left": rec.get("days_left"),
+        "published": rec.get("published") or "",
+        "affected": list(rec.get("models") or []),
+        "replacement": rec.get("replacement"),
+        "action_required": bool(rec.get("action_required")),
+        "source_url": rec.get("url") or "",
+        "engine": rec.get("engine") or "rule",
+        "confidence": rec.get("confidence"),
+    }
+
+
+def _insert_by_key(ordered: list[dict], item: dict, keyfn: Callable[[dict], tuple]) -> None:
+    """기존 항목의 상대 순서를 유지한 채 새 항목을 키 순서 자리에 끼워 넣는다."""
+    k = keyfn(item)
+    for i, cur in enumerate(ordered):
+        if keyfn(cur) > k:
+            ordered.insert(i, item)
+            return
+    ordered.append(item)
+
+
+def merge_day_records(existing: list[dict], new_records: list[dict], rules: dict,
+                      horizon: int) -> tuple[list[dict], list[dict]]:
+    """기존 레코드 + 이번 실행 레코드를 ID 기준 중복 제거·상한 적용해 병합한다.
+
+    기존 항목의 요약·메타·상대 순서는 그대로 두고 새 항목만 등급 순서 자리에 넣는다.
+    변경·종료가 항상 먼저, 신규 출시(launch)는 뒤. 상한은 rules.limits
+    (max_digest_items 9 · max_change_items 5 · max_launch_items 4)을 넘지 않는다.
+    반환: (병합 목록, 실제로 추가된 새 항목 목록)
+    """
+    existing_ids = {str(r.get("id") or "") for r in existing}
+    fresh: list[dict] = []
+    for r in new_records:
+        rid = str(r.get("id") or "")
+        if not rid or rid in existing_ids:
+            continue
+        existing_ids.add(rid)
+        fresh.append(r)
+    if not fresh:
+        return list(existing), []
+
+    limits = rules.get("limits") or {}
+    max_items = int(limits.get("max_digest_items", 9))
+    max_change = int(limits.get("max_change_items", 5))
+    max_launch = int(limits.get("max_launch_items", 4))
+
+    change_kept = [r for r in existing if not _record_is_launch(r)][:max_change]
+    launch_kept = [r for r in existing if _record_is_launch(r)][:max_launch]
+    if len(change_kept) + len(launch_kept) > max_items:
+        launch_kept = launch_kept[:max(0, max_items - len(change_kept))]
+
+    keyfn = lambda r: _record_disp_key(r, rules, horizon)  # noqa: E731
+    added: list[dict] = []
+    for r in sorted(fresh, key=keyfn):
+        if len(change_kept) + len(launch_kept) >= max_items:
+            log(f"  아카이브 병합: 전체 상한 {max_items}건 도달 — 신규 항목 제외: {str(r.get('title') or '')[:40]}")
+            continue
+        if _record_is_launch(r):
+            if len(launch_kept) >= max_launch:
+                log(f"  아카이브 병합: 신규 출시 상한 {max_launch}건 도달 — 제외: {str(r.get('title') or '')[:40]}")
+                continue
+            _insert_by_key(launch_kept, r, keyfn)
+        else:
+            if len(change_kept) >= max_change:
+                log(f"  아카이브 병합: 변경·종료 상한 {max_change}건 도달 — 제외: {str(r.get('title') or '')[:40]}")
+                continue
+            _insert_by_key(change_kept, r, keyfn)
+        added.append(r)
+
+    return change_kept + launch_kept, added
+
+
+def _merged_payload_and_meta(prev: dict, merged: list[dict], meta: dict) -> tuple[dict, dict]:
+    """기존 하루 JSON 헤더(생성 시각·엔진 등)는 유지하고 항목·건수만 병합 결과로 갱신한다."""
+    prev_candidates = int(prev.get("candidates_total") or 0)
+    new_candidates = int(meta.get("candidates_total") or 0)
+    candidates_total = prev_candidates + new_candidates
+    generated_at = prev.get("generated_at") or f"{meta['now'].strftime('%Y-%m-%d %H:%M')} KST"
+    engine_note = prev.get("engine_note") if prev.get("engine_note") is not None else meta.get("engine_note", "")
+    payload = dict(prev)
+    payload["items"] = merged
+    payload["selected_count"] = len(merged)
+    payload["candidates_total"] = candidates_total
+    payload["meta"] = (f"후보 {candidates_total}건 중 {len(merged)}건 선별 · 생성 {generated_at}"
+                       + (f" · {engine_note}" if engine_note else ""))
+    render_meta = dict(meta)
+    try:
+        render_meta["now"] = datetime.fromisoformat(str(prev.get("generated_at_iso"))).astimezone(KST)
+    except Exception:
+        pass
+    render_meta["mode"] = "digest"
+    render_meta["candidates_total"] = candidates_total
+    render_meta["engine_note"] = engine_note
+    return payload, render_meta
+
+
 def write_archive(docs: Path, selected: list[dict], meta: dict, rules: dict, site_url: str) -> list[str]:
     docs.mkdir(parents=True, exist_ok=True)
     day = meta["now"].strftime("%Y-%m-%d")
+    # 긴급(P0) 스캔은 그날의 다이제스트 아카이브를 건드리지 않는다.
+    if str(meta.get("mode") or "digest") == "urgent":
+        log("  아카이브: 긴급 모드 — 다이제스트 파일은 건드리지 않음")
+        return []
+    # 같은 날 기존 다이제스트가 있으면 덮어쓰지 않고 ID 기준 병합한다.
+    day_json = docs / "data" / f"{day}.json"
+    prev = None
+    if archive_data is not None and day_json.exists():
+        try:
+            prev = json.loads(day_json.read_text(encoding="utf-8"))
+        except Exception:
+            prev = None
+    if isinstance(prev, dict) and prev.get("items") and archive_data is not None:
+        new_records = [archive_data.item_to_record(r, day) for r in selected]
+        horizon = int((rules.get("window") or {}).get("deadline_horizon_days", 45))
+        merged, added = merge_day_records(prev.get("items") or [], new_records, rules, horizon)
+        if not added:
+            log(f"  아카이브: {day} 기존 {len(prev.get('items') or [])}건 유지 — 새 항목 없음(파일·오디오·HTML 미변경)")
+            return []
+        payload, render_meta = _merged_payload_and_meta(prev, merged, meta)
+        results = [record_to_result(r) for r in merged]
+        written = []
+        md_path = docs / f"{day}.md"
+        md_path.write_text(render_digest_markdown(results, render_meta, rules), encoding="utf-8")
+        written.append(str(md_path))
+        html_path = docs / f"{day}.html"
+        html_path.write_text(render_archive_html(results, render_meta, rules), encoding="utf-8")
+        written.append(str(html_path))
+        rebuild_index_and_feed(docs, site_url, render_meta["now"])
+        written += [str(docs / "archive.html"), str(docs / "feed.xml")]
+        try:
+            written += archive_data.write_day_payload(docs, payload)
+        except Exception as e:
+            log(f"  ! data JSON 작성 실패(계속): {e}")
+        log(f"  아카이브 병합: {day} 기존 {len(prev.get('items') or [])}건 + 신규 {len(added)}건 → {len(merged)}건")
+        return written
+    # 새 날짜(또는 기존 파일이 비어 있음) — 기존처럼 처음부터 쓴다.
     written = []
     md_path = docs / f"{day}.md"
     md_path.write_text(render_digest_markdown(selected, meta, rules), encoding="utf-8")
@@ -1938,7 +2117,7 @@ def print_stats_table(stats: list[dict], title: str) -> None:
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="체인지레이더 KR — LLM·에이전트 스택 체인지 레이더 (한국어판) MVP")
     p.add_argument("--mode", choices=["digest", "urgent"], default="digest",
-                   help="digest(평일 07:30 다이제스트) | urgent(평일 12:30 P0만, 없으면 무발송)")
+                   help="digest(평일 07:43 다이제스트) | urgent(평일 12:43 P0만, 없으면 무발송)")
     p.add_argument("--dry-run", action="store_true", help="발송·state·docs 갱신 없이 미리보기만")
     p.add_argument("--backtest-days", type=int, default=0,
                    help="N일 전 항목까지 재처리하는 라이브 백테스트(기본 0=실시간). seen 무시·state 미갱신")
@@ -2240,16 +2419,33 @@ def main(argv: list[str] | None = None) -> int:
         save_seen(seen_path, seen, now, new_ids, ttl_days)
         log(f"⑥ state/seen.json 갱신: +{len(new_ids)}건")
         docs_dir = config_dir / "docs"
-        written = write_archive(docs_dir, selected, meta, rules, site_url)
-        log(f"⑥ 아카이브 갱신: {', '.join(Path(w).name for w in written)}")
-        # 2인 팟캐스트 오디오(실패해도 다이제스트·알림은 이미 끝났으므로 치명적이지 않음)
-        if audio_gen is not None:
-            try:
-                audio_meta = audio_gen.generate_daily_audio(docs_dir, selected, meta, log=log)
-                if audio_meta and archive_data is not None:
-                    archive_data.set_audio_meta(docs_dir, meta["now"].strftime("%Y-%m-%d"), audio_meta)
-            except Exception as e:
-                log(f"  ! 오디오 생성 실패(다이제스트는 정상 갱신됨): {e}")
+        if mode == "urgent":
+            # 긴급 스캔은 P0 알림만 — 그날의 다이제스트 아카이브/오디오는 건드리지 않는다.
+            log("⑥ 긴급 모드 — 다이제스트 아카이브·오디오는 갱신하지 않음")
+        else:
+            written = write_archive(docs_dir, selected, meta, rules, site_url)
+            if not written:
+                log("⑥ 아카이브: 새 항목 없음 — 기존 아카이브·오디오 유지")
+            else:
+                log(f"⑥ 아카이브 갱신: {', '.join(Path(w).name for w in written)}")
+                # 오디오는 병합된 전체 목록으로 생성한다(첫 실행은 이번 선별 목록 그대로).
+                audio_selected = selected
+                try:
+                    if archive_data is not None:
+                        day_doc = json.loads((docs_dir / "data" / f"{now.strftime('%Y-%m-%d')}.json")
+                                             .read_text(encoding="utf-8"))
+                        if isinstance(day_doc, dict) and day_doc.get("items"):
+                            audio_selected = [record_to_result(r) for r in day_doc["items"]]
+                except Exception as e:
+                    log(f"  ! 병합 아카이브 재로드 실패 — 이번 선별 목록으로 오디오 진행: {e}")
+                # 2인 팟캐스트 오디오(실패해도 다이제스트·알림은 이미 끝났으므로 치명적이지 않음 · 기존 오디오 유지)
+                if audio_gen is not None:
+                    try:
+                        audio_meta = audio_gen.generate_daily_audio(docs_dir, audio_selected, meta, log=log)
+                        if audio_meta and archive_data is not None:
+                            archive_data.set_audio_meta(docs_dir, now.strftime("%Y-%m-%d"), audio_meta)
+                    except Exception as e:
+                        log(f"  ! 오디오 생성 실패(기존 오디오 유지 · 다이제스트는 정상 갱신됨): {e}")
 
     # 종료 코드
     if send_failed:

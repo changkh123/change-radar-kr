@@ -366,4 +366,116 @@ if _pub.exists():
     _pt = ag.normalize_script_ending(ag.parse_script(_pub.read_text(encoding="utf-8")), log=lambda *a: None)
     check("ending: published 12-30 script normalized to 민재 brand end", _pt[-1]["speaker"] == "민재" and _pt[-1]["text"].endswith("이상, 팟캐스트 오~이지였습니다!"), _pt[-1])
 
+# ── 14) 같은 날 재실행 병합 회귀: 지연 2회차가 기존 6건 아카이브를 1건으로 덮어쓰지 않는다 ──
+def _mk_res(rid, grade, severity, **kw):
+    d = {"id": rid, "grade": grade, "severity": severity, "source_name": "OpenAI API Deprecations",
+         "title_ko": f"항목 제목 {rid}", "original_title": f"orig {rid}",
+         "summary_kr_3lines": [f"요약 {rid} 1", f"요약 {rid} 2", f"요약 {rid} 3"],
+         "impact_kr": f"영향 {rid}", "action_kr": f"할 일 {rid}", "deadline": None, "days_left": None,
+         "published": "2026-12-30", "affected": ["gpt-image-2"], "replacement": None,
+         "source_url": f"https://example.com/{rid}", "engine": "llm:gemini", "source_id": "openai-api-deprecations",
+         "vendor": "OpenAI", "action_required": True, "confidence": 0.9, "rule": {"source_weight": 3}}
+    d.update(kw)
+    return d
+
+with tempfile.TemporaryDirectory() as td:
+    docs = Path(td) / "docs"
+    t_am = radar.datetime(2026, 12, 30, 11, 8, tzinfo=radar.KST)
+    m_am = {**meta, "now": t_am, "llm_used": "gemini", "candidates_total": 7,
+            "engine_note": "Gemini Flash-Lite 요약"}
+    first_six = [
+        _mk_res("e1", "P1", "breaking", published="2026-12-30"),
+        _mk_res("e2", "P1", "breaking", deadline="2027-01-20", days_left=21, published="2026-07-20"),
+        _mk_res("e3", "P1", "breaking", deadline="2027-01-22", days_left=23, published="2026-11-23"),
+        _mk_res("e4", "P1", "breaking", deadline="2027-02-01", days_left=33, published="2026-11-05"),
+        _mk_res("l1", "P3", "launch", published="2026-12-30"),
+        _mk_res("l2", "P3", "launch", published="2026-12-30"),
+    ]
+    radar.write_archive(docs, first_six, m_am, rules, "https://radar.example.pages.dev")
+    # 기존 오디오 메타(298.1초 · 1,789,104 B · 6건)를 붙여 둔다
+    audio_dir = docs / "audio"; audio_dir.mkdir(parents=True, exist_ok=True)
+    (audio_dir / "2026-12-30.mp3").write_bytes(b"ID3" + b"\x00" * 64000)
+    (audio_dir / "2026-12-30.txt").write_text("수진: 안녕하세요\n민재: 반갑습니다\n", encoding="utf-8")
+    old_audio = {"audio": "audio/2026-12-30.mp3", "script": "audio/2026-12-30.txt", "duration_sec": 298.1,
+                 "size_bytes": 1789104, "items_count": 6, "engine": "gemini-tts:gemini-3.8-flash-tts",
+                 "hosts": ["수진", "민재"], "title": "2026-12-30 (수) 5분 브리핑"}
+    ad.set_audio_meta(docs, "2026-12-30", old_audio)
+    ag.update_audio_index(docs)
+    day_json = docs / "data" / "2026-12-30.json"
+    before_items = json.loads(day_json.read_text(encoding="utf-8"))["items"]
+    check("merge setup: 6 items (4 change + 2 launch)", len(before_items) == 6
+          and sum(1 for x in before_items if x["severity"] == "launch") == 2, [x["id"] for x in before_items])
+
+    # 11:52 지연 2회차: seen 때문에 새 항목 1건만 선별돼 들어온다 → 덮어쓰지 말고 병합해야 한다
+    t_pm = radar.datetime(2026, 12, 30, 11, 52, tzinfo=radar.KST)
+    m_pm = {**meta, "now": t_pm, "llm_used": "gemini", "candidates_total": 1,
+            "engine_note": "Gemini Flash-Lite 요약"}
+    new_one = [_mk_res("n1", "P1", "breaking", deadline="2027-02-10", days_left=42, published="2026-11-10",
+                       title_ko="OpenAI 이미지 모델 gpt-image-2 계열, 2027-02-10 종료")]
+    written = radar.write_archive(docs, new_one, m_pm, rules, "https://radar.example.pages.dev")
+    merged_doc = json.loads(day_json.read_text(encoding="utf-8"))
+    merged_items = merged_doc["items"]
+    merged_ids = [x["id"] for x in merged_items]
+    check("merge: 6 + 1 = 7 (not overwritten to 1)", len(merged_items) == 7, merged_ids)
+    check("merge: new item included", "n1" in merged_ids, merged_ids)
+    check("merge: existing items unchanged (summary/meta)", all(
+        next(x for x in merged_items if x["id"] == b["id"]) == b for b in before_items), merged_ids)
+    check("merge: change before launch, grade order", merged_ids ==
+          ["e1", "e2", "e3", "e4", "n1", "l1", "l2"], merged_ids)
+    check("merge: selected_count updated", merged_doc["selected_count"] == 7, merged_doc["selected_count"])
+    check("merge: data index count updated",
+          json.loads((docs / "data" / "index.json").read_text(encoding="utf-8"))["digests"][0]["items_count"] == 7)
+    check("merge: html has 7 items",
+          (docs / "2026-12-30.html").read_text(encoding="utf-8").count('<article class="item') == 7)
+    check("merge: md has 7 items", (docs / "2026-12-30.md").read_text(encoding="utf-8").count("\n## ") == 7)
+    check("merge: feed includes new title", "gpt-image-2" in (docs / "feed.xml").read_text(encoding="utf-8"))
+    check("merge: existing audio meta kept until regenerated",
+          merged_doc.get("audio", {}).get("duration_sec") == 298.1)
+    check("merge: written files returned", len(written) >= 6, written)
+
+    # 같은 날 다시 실행됐는데 새 항목이 없으면(이미 있는 ID만) 어떤 파일도 바꾸지 않는다
+    snap = {p: p.read_bytes() for p in [day_json, docs / "2026-12-30.html", docs / "2026-12-30.md",
+                                        docs / "feed.xml", docs / "data" / "index.json"]}
+    dup = [_mk_res("e2", "P1", "breaking", title_ko="바뀐 제목이면 안 된다", deadline="2027-01-20", days_left=21)]
+    again = radar.write_archive(docs, dup, {**m_pm, "now": radar.datetime(2026, 12, 30, 13, 0, tzinfo=radar.KST)},
+                                rules, "https://radar.example.pages.dev")
+    check("merge: no new items => no writes", again == [], again)
+    check("merge: no new items leaves files untouched",
+          all(p.read_bytes() == b for p, b in snap.items()))
+
+    # 긴급(P0) 모드 실행은 그날 다이제스트 파일을 건드리지 않는다
+    urgent_sel = [_mk_res("p0urgent", "P0", "breaking", deadline="2027-01-02", days_left=3)]
+    uw = radar.write_archive(docs, urgent_sel, {**m_pm, "mode": "urgent"}, rules, "https://radar.example.pages.dev")
+    check("urgent: write_archive skipped", uw == [], uw)
+    check("urgent: digest files untouched", all(p.read_bytes() == b for p, b in snap.items()))
+
+    # 상한: 기존 5 변경 + 4 출시 = 9건에서 새 항목은 상한 때문에 추가되지 않는다
+    docs2 = Path(td) / "docs2"
+    full9 = ([_mk_res(f"c{i}", "P1", "breaking", published="2026-12-30") for i in range(5)]
+             + [_mk_res(f"ll{i}", "P3", "launch", published="2026-12-30") for i in range(4)])
+    radar.write_archive(docs2, full9, m_am, rules, "")
+    extra = [_mk_res("x1", "P0", "breaking", deadline="2027-01-01", days_left=2),
+             _mk_res("x2", "P3", "launch")]
+    radar.write_archive(docs2, extra, m_pm, rules, "")
+    d2 = json.loads((docs2 / "data" / "2026-12-30.json").read_text(encoding="utf-8"))
+    check("merge cap: total stays 9 and existing kept",
+          len(d2["items"]) == 9 and [x["id"] for x in d2["items"]] == [f"c{i}" for i in range(5)] + [f"ll{i}" for i in range(4)],
+          [x["id"] for x in d2["items"]])
+    # 변경 5 상한: 기존 변경 2 + 신규 변경 4 → 변경 5 + 기존 출시 2 = 7
+    docs3 = Path(td) / "docs3"
+    base4 = [_mk_res("a1", "P1", "breaking", published="2026-12-30"), _mk_res("a2", "P1", "breaking", published="2026-12-30"),
+             _mk_res("k1", "P3", "launch", published="2026-12-30"), _mk_res("k2", "P3", "launch", published="2026-12-30")]
+    radar.write_archive(docs3, base4, m_am, rules, "")
+    more4 = [_mk_res(f"b{i}", "P1", "breaking", published="2026-12-29") for i in range(4)]
+    radar.write_archive(docs3, more4, m_pm, rules, "")
+    d3 = json.loads((docs3 / "data" / "2026-12-30.json").read_text(encoding="utf-8"))
+    check("merge cap: change cap 5 respected (2 existing + 3 new)",
+          len(d3["items"]) == 7 and sum(1 for x in d3["items"] if x["severity"] != "launch") == 5
+          and [x["id"] for x in d3["items"][:2]] == ["a1", "a2"], [x["id"] for x in d3["items"]])
+    # 병합 결과 레코드가 대본 페이로드로 변환 가능(병합 전체 목록으로 오디오 재생성 경로)
+    conv = [radar.record_to_result(x) for x in merged_items]
+    pay = json.loads(ag.build_script_payload(conv, "2026-12-30", "수"))
+    check("merge: merged records convert for audio payload", len(pay["items"]) == 7 and bool(pay["outline"]),
+          len(pay["items"]))
+
 print("\nALL TESTS PASSED")

@@ -183,6 +183,19 @@ def write_daily_data(docs: Path, selected: list[dict], meta: dict) -> list[str]:
     return [str(day_path), str(data_dir / "index.json")]
 
 
+def write_day_payload(docs: Path, payload: dict) -> list[str]:
+    """이미 완성된 하루 payload(dict)를 그대로 docs/data/YYYY-MM-DD.json 에 쓰고 index.json 을 갱신한다.
+
+    같은 날 재실행 병합(기존 항목 + 신규 항목) 결과를 저장할 때 쓴다.
+    """
+    data_dir = docs / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    day_path = data_dir / f"{payload['date']}.json"
+    day_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    rebuild_data_index(docs)
+    return [str(day_path), str(data_dir / "index.json")]
+
+
 def rebuild_data_index(docs: Path) -> None:
     """docs/data/????-??-??.json 을 훑어 최신순 index.json 을 다시 쓴다."""
     data_dir = docs / "data"
