@@ -328,3 +328,64 @@ def set_audio_meta(docs: Path, date: str, audio_meta: dict | None) -> bool:
     day_path.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     rebuild_data_index(docs)
     return True
+
+
+# ── TTS 조각별 폴백 집계 — docs/data/audio_stats.json (사람·에이전트가 보는 용도) ──
+# 웹/미니앱은 읽지 않는다. 실행 로그·진단(diagnostics.chunks)을 하루 단위로 요약해 쌓는다.
+
+def audio_stats_path(docs: Path) -> Path:
+    return Path(docs) / "data" / "audio_stats.json"
+
+
+def read_audio_stats(docs: Path) -> dict:
+    """docs/data/audio_stats.json 을 읽는다(없으면 빈 days)."""
+    p = audio_stats_path(docs)
+    if p.exists():
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(d, dict) and isinstance(d.get("days"), dict):
+                return {"days": dict(d["days"]), "updated_at": d.get("updated_at")}
+        except Exception:
+            pass
+    return {"days": {}, "updated_at": None}
+
+
+def audio_stats_day_entry(diagnostics: dict | None) -> dict | None:
+    """diagnostics(chunks·summary) → 하루 집계 {chunks, fallbacks, failures, avg_ms, max_ms}."""
+    if not isinstance(diagnostics, dict):
+        return None
+    chunks = diagnostics.get("chunks")
+    if not isinstance(chunks, list):
+        return None
+    rows = [c for c in chunks if isinstance(c, dict)]
+    summary = diagnostics.get("summary") if isinstance(diagnostics.get("summary"), dict) else {}
+    n = len(rows)
+    if not n and not summary.get("chunks"):
+        return None
+    ms_vals = [max(0, int(c.get("ms") or 0)) for c in rows]
+    return {
+        "chunks": int(summary.get("chunks", n)),
+        "fallbacks": int(summary.get("fallbacks", sum(1 for c in rows if c.get("fallback")))),
+        "failures": int(summary.get("failures", sum(1 for c in rows if not c.get("ok", True)))),
+        "avg_ms": int(summary.get("avg_ms", int(round(sum(ms_vals) / n)) if n else 0)),
+        "max_ms": int(max(ms_vals, default=0)),
+    }
+
+
+def update_audio_stats(docs: Path, date: str, diagnostics: dict | None) -> dict | None:
+    """docs/data/audio_stats.json 에 그 날 집계를 최신 실행 기준으로 덮어쓴다.
+
+    다른 날 키는 보존하고, 파일이 없으면 새로 만든다. diagnostics 에 chunks 가 없으면 아무것도 하지 않는다.
+    """
+    entry = audio_stats_day_entry(diagnostics)
+    if entry is None:
+        return None
+    stats = read_audio_stats(docs)
+    stats["days"][date] = entry
+    stats["days"] = {k: stats["days"][k] for k in sorted(stats["days"])}
+    stats["updated_at"] = datetime.now().astimezone().isoformat(timespec="seconds")
+    out = {"days": stats["days"], "updated_at": stats["updated_at"]}
+    data_dir = Path(docs) / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    audio_stats_path(docs).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return out

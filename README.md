@@ -147,6 +147,7 @@ python3 run.py --mode digest
 - TTS는 턴 경계에서 ~1,300자 조각으로 나눠 `gemini-3.8-flash-tts`(→ flash-lite 폴백)로 합성하고 ffmpeg으로 이어 붙여 **mono 24 kHz 48 kbps MP3**(5분 ≈ 1.8 MB)로 인코딩한다(`docs/audio/YYYY-MM-DD.mp3`·`.txt`·`index.json`).
 - 오디오 생성 실패는 다이제스트·알림을 깨지 않는다(발송·아카이브 뒤 try/except).
 - **항목별 챕터**: 대본을 항목 블록(인트로 → 변경 항목 ×pc → 전환+신규 항목 ×pl → 아웃트로)으로 나눠 블록별로 TTS를 합성하고, 실제 PCM 길이 + 0.15초 간격으로 `audio.chapters`의 `start_sec`를 계산한다(`{kind, item_id, item_index, label, start_sec, turn_start, turn_end}`). 블록 합성이 실패하면 기존 조각 합성으로 폴백하고 그날은 챕터를 생략한다 — `audio.diagnostics`에 `chapter_mode`(`per-block`/`chunk_fallback`/`no_chapters`)와 블록별 모델·폴백 여부가 남는다.
+- **조각별 폴백 로깅**: TTS 합성 호출(챕터 블록·조각)마다 `audio.diagnostics.chunks`에 `{chunk, chars, requested_model, used_model, fallback, attempts, ms, ok}`를 남기고(실패 조각도 `ok:false`), 같은 진단에 `summary`(`{chunks, fallbacks, failures, avg_ms, p95_ms}`)를 병합한다. 실행 로그에는 `TTS 조각 8개 · 폴백 5 · 실패 0 · 평균 1.24s · 최대 2.8s` 한 줄이 찍히고, 하루 집계는 `docs/data/audio_stats.json`(`days[YYYY-MM-DD] = {chunks, fallbacks, failures, avg_ms, max_ms}` — 같은 날 재생성 시 덮어쓰기, 다른 날 보존)에 쌓인다. 계측만 하고 재시도·백오프·모델 선택 로직은 바꾸지 않는다.
 
 ### 개발자 기능 3종 (웹 `docs/index.html` · 개인 미니앱)
 - **내 스택 맞춤**: 아카이브 레코드 `providers`(제공자 키 배열 — 예 `["openai"]`, `["together","deepseek"]`)를 `archive_data.detect_providers`가 vendor·제목·요약·모델·URL에서 판별한다. 웹은 `localStorage` `poe:stack`, 미니앱은 `stack` 키에 `{providers, keywords}`를 저장하고, 카드 배지·`내 스택만` 필터·설정 시트를 제공한다(과거 JSON은 클라이언트가 같은 패턴으로 추정).

@@ -595,4 +595,262 @@ with mock.patch.object(ag, "synthesize_turns", side_effect=RuntimeError("HTTP 42
     except ag.ChapterSynthesisError:
         check("chaptered tts: failure raises ChapterSynthesisError", True)
 
+# ── 16) TTS 조각별 폴백 로깅 · 하루 요약 집계(audio_stats.json) ────────────────
+import base64 as _b64
+
+
+class _TTSFakeResp:
+    def __init__(self, status, data):
+        self.status_code = status
+        self._d = data
+        self.text = json.dumps(data)
+
+    def json(self):
+        return self._d
+
+
+def _tts_ok_resp(audio=b"WAV-AUDIO"):
+    return _TTSFakeResp(200, {"candidates": [{"content": {"parts": [
+        {"inlineData": {"data": _b64.b64encode(audio).decode("ascii"), "mimeType": "audio/wav"}}]}}]})
+
+
+def _tts_err_resp(status):
+    return _TTSFakeResp(status, {"error": {"code": status, "message": "quota"}})
+
+
+_small_turns = [{"speaker": "수진", "text": "안녕하세요 반갑습니다"},
+                {"speaker": "민재", "text": "오늘 소식 시작합니다"}]
+
+# 16-1) synthesize_turns: 429 → flash-lite 폴백 시 requested/attempts/ms가 남는다
+_tts_urls = []
+
+
+def _post_tts_fallback(url, **kw):
+    _tts_urls.append(url)
+    if "/gemini-3.8-flash-tts:" in url:
+        return _tts_err_resp(429)
+    return _tts_ok_resp()
+
+
+_tts_urls.clear()
+with mock.patch.object(ag.requests, "post", side_effect=_post_tts_fallback), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    t_res = ag.synthesize_turns(_small_turns, "k", models=None, log=lambda *a: None)
+check("tts log: falls back to flash-lite after 429",
+      t_res["model"] == "gemini-3.8-flash-lite-tts" and t_res["requested_model"] == "gemini-3.8-flash-tts"
+      and t_res["attempts"] == 2 and isinstance(t_res["ms"], int) and t_res["ms"] >= 0, t_res)
+rec_fb = ag.make_tts_chunk_record(1, 30, t_res["requested_model"], t_res["model"],
+                                  t_res["attempts"], t_res["ms"], True)
+check("tts log: fallback record fields",
+      rec_fb == {"chunk": 1, "chars": 30, "requested_model": "gemini-3.8-flash-tts",
+                 "used_model": "gemini-3.8-flash-lite-tts", "fallback": True, "attempts": 2,
+                 "ms": t_res["ms"], "ok": True}, rec_fb)
+
+# 16-2) 요청 모델이 바로 성공하면 fallback=false · attempts=1
+_tts_urls.clear()
+with mock.patch.object(ag.requests, "post", side_effect=lambda url, **kw: (_tts_urls.append(url), _tts_ok_resp())[1]), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    t_ok = ag.synthesize_turns(_small_turns, "k", models=None, log=lambda *a: None)
+rec_ok = ag.make_tts_chunk_record(1, 30, t_ok["requested_model"], t_ok["model"],
+                                  t_ok["attempts"], t_ok["ms"], True)
+check("tts log: success first model → fallback False, attempts 1",
+      t_ok["model"] == "gemini-3.8-flash-tts" and t_ok["attempts"] == 1 and rec_ok["fallback"] is False, t_ok)
+
+# 16-3) 전부 429 면 예외에 시도 횟수·소요 ms 가 붙고, 실패 기록은 ok=false·used_model=None
+try:
+    with mock.patch.object(ag.requests, "post", side_effect=lambda url, **kw: _tts_err_resp(429)), \
+         mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+        ag.synthesize_turns(_small_turns, "k", models=None, log=lambda *a: None)
+    check("tts log: all 429 raises", False)
+except RuntimeError as e:
+    rec_fail = ag.make_tts_chunk_record(1, 30, getattr(e, "requested_model", ""), None,
+                                        getattr(e, "tts_attempts", 0), getattr(e, "tts_ms", 0), False)
+    check("tts log: failed call keeps ok False, used_model None, attempts 2",
+          rec_fail["ok"] is False and rec_fail["used_model"] is None and rec_fail["fallback"] is False
+          and rec_fail["attempts"] == 2, rec_fail)
+
+# 16-4) 요약 계산(avg_ms · p95_ms)과 한국어 한 줄 로그 형식
+_ms8 = [800, 900, 1000, 1100, 1200, 1240, 1500, 2800]
+_chunks8 = [ag.make_tts_chunk_record(i, 100 + i, "gemini-3.8-flash-tts",
+                                     "gemini-3.8-flash-lite-tts" if i <= 5 else "gemini-3.8-flash-tts",
+                                     2 if i <= 5 else 1, ms, True)
+            for i, ms in enumerate(_ms8, 1)]
+_sum8 = ag.summarize_tts_chunks(_chunks8)
+check("tts summary: chunks/fallbacks/failures/avg_ms/p95_ms",
+      _sum8 == {"chunks": 8, "fallbacks": 5, "failures": 0, "avg_ms": int(round(sum(_ms8) / 8)),
+                "p95_ms": 2800}, _sum8)
+line8 = ag.format_tts_chunk_summary_line(_chunks8, {"chunks": 8, "fallbacks": 5, "failures": 0,
+                                                    "avg_ms": 1240, "p95_ms": 2800})
+check("tts summary: Korean one-line log format",
+      line8 == "TTS 조각 8개 · 폴백 5 · 실패 0 · 평균 1.24s · 최대 2.8s", line8)
+_sum_fail = ag.summarize_tts_chunks(_chunks8[:7] + [ag.make_tts_chunk_record(8, 100, "gemini-3.8-flash-tts", None, 4, 5000, False)])
+check("tts summary: failed chunk counted in failures, not fallback",
+      _sum_fail["failures"] == 1 and _sum_fail["fallbacks"] == 5, _sum_fail)
+
+# 16-5) 챕터별 합성: diagnostics 에 기존 키 유지 + chunks·summary 추가
+_c2 = []
+
+
+def _fake_synth_b(seg, api_key, models=None, timeout=300, log=print):
+    _c2.append(len(seg))
+    i = len(_c2)
+    m_list = models or ag.DEFAULT_TTS_MODELS
+    m = m_list[0] if i % 2 == 1 else "gemini-3.8-flash-lite-tts"
+    return {"audio": b"WAV", "mime": "audio/wav", "model": m, "mp3_direct": False,
+            "requested_model": m_list[0], "attempts": 1 if i % 2 == 1 else 2, "ms": 1000 + i * 100}
+
+
+with mock.patch.object(ag, "synthesize_turns", side_effect=_fake_synth_b), \
+     mock.patch.object(ag, "_decode_to_pcm", side_effect=lambda *a: _pcm(1.0)), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    ch_logged = ag.synthesize_chaptered_audio(fake_turns, blocks, "k", log=lambda *a: None)
+dlog = ch_logged["diagnostics"]
+check("chaptered log: chunks list 8 + existing blocks key kept",
+      len(dlog["chunks"]) == 8 and len(dlog["blocks"]) == 8 and dlog["chapter_mode"] == "per-block", list(dlog))
+check("chaptered log: chunk record fields (block 2 fallback)",
+      dlog["chunks"][1] == {"chunk": 2,
+                            "chars": sum(len(t["text"]) for t in fake_turns[blocks[1]["turn_start"]:blocks[1]["turn_end"]]),
+                            "requested_model": "gemini-3.8-flash-tts", "used_model": "gemini-3.8-flash-lite-tts",
+                            "fallback": True, "attempts": 2, "ms": 1200, "ok": True}, dlog["chunks"][1])
+check("chaptered log: summary computed",
+      dlog["summary"] == {"chunks": 8, "fallbacks": 4, "failures": 0, "avg_ms": 1450, "p95_ms": 1800}, dlog["summary"])
+
+# 16-6) 조각 합성(synthesize_script_audio): 조각별 기록 + 실패 조각 ok:false
+_long_turns = [{"speaker": "수진", "text": "가" * 600},
+               {"speaker": "민재", "text": "나" * 600},
+               {"speaker": "수진", "text": "다" * 600}]
+_chunk_out = [
+    {"audio": b"WAV", "mime": "audio/wav", "model": "gemini-3.8-flash-tts", "mp3_direct": False,
+     "requested_model": "gemini-3.8-flash-tts", "attempts": 1, "ms": 200},
+    {"audio": b"WAV", "mime": "audio/wav", "model": "gemini-3.8-flash-lite-tts", "mp3_direct": False,
+     "requested_model": "gemini-3.8-flash-tts", "attempts": 2, "ms": 400},
+]
+with mock.patch.object(ag, "synthesize_turns", side_effect=lambda *a, **k: _chunk_out.pop(0)), \
+     mock.patch.object(ag, "_decode_to_pcm", side_effect=lambda *a: _pcm(1.0)), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    ch_script = ag.synthesize_script_audio(_long_turns, "k", log=lambda *a: None)
+slog = ch_script["diagnostics"]
+check("chunked log: 2 chunks with chars and fallback",
+      len(slog["chunks"]) == 2 and slog["chunks"][0]["chars"] == 1200 and slog["chunks"][1]["chars"] == 600
+      and slog["chunks"][1]["fallback"] is True and slog["chunks"][1]["attempts"] == 2, slog["chunks"])
+check("chunked log: summary",
+      slog["summary"] == {"chunks": 2, "fallbacks": 1, "failures": 0, "avg_ms": 300, "p95_ms": 400}, slog["summary"])
+
+_err_src = RuntimeError("HTTP 429")
+_err_src.tts_attempts = 2
+_err_src.tts_ms = 50
+with mock.patch.object(ag, "synthesize_turns", side_effect=_err_src), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    try:
+        ag.synthesize_script_audio(_long_turns, "k", log=lambda *a: None)
+        check("chunked log: failure raises RuntimeError w/ chunk_logs", False)
+    except RuntimeError as e:
+        fl = getattr(e, "chunk_logs", [])
+        check("chunked log: failed chunk kept ok False (2 retries × 2 models)",
+              len(fl) == 1 and fl[0]["ok"] is False and fl[0]["attempts"] == 4 and fl[0]["ms"] == 100
+              and fl[0]["used_model"] is None and fl[0]["chunk"] == 1, fl)
+
+# 16-7) audio_stats.json: 생성 · 다른 날 보존 · 같은 날 덮어쓰기
+with tempfile.TemporaryDirectory() as td:
+    docs_s = Path(td) / "docs"
+    diag_a = {"chunks": _chunks8, "summary": _sum8}
+    ad.update_audio_stats(docs_s, "2026-12-30", diag_a)
+    stats_path = docs_s / "data" / "audio_stats.json"
+    saved = json.loads(stats_path.read_text(encoding="utf-8"))
+    check("audio_stats: file created with day entry",
+          set(saved.keys()) == {"days", "updated_at"}
+          and saved["days"]["2026-12-30"] == {"chunks": 8, "fallbacks": 5, "failures": 0,
+                                                "avg_ms": 1318, "max_ms": 2800}
+          and isinstance(saved["updated_at"], str), saved)
+    diag_b = {"chunks": [ag.make_tts_chunk_record(1, 50, "gemini-3.8-flash-tts", None, 2, 300, False)],
+              "summary": {"chunks": 1, "fallbacks": 0, "failures": 1, "avg_ms": 300, "p95_ms": 300}}
+    ad.update_audio_stats(docs_s, "2026-12-29", diag_b)
+    saved2 = json.loads(stats_path.read_text(encoding="utf-8"))
+    check("audio_stats: other day preserved",
+          saved2["days"]["2026-12-29"] == {"chunks": 1, "fallbacks": 0, "failures": 1, "avg_ms": 300, "max_ms": 300}
+          and saved2["days"]["2026-12-30"] == saved["days"]["2026-12-30"], saved2["days"])
+    diag_c = {"chunks": [ag.make_tts_chunk_record(1, 10, "gemini-3.8-flash-tts", "gemini-3.8-flash-tts", 1, 700, True)],
+              "summary": {"chunks": 1, "fallbacks": 0, "failures": 0, "avg_ms": 700, "p95_ms": 700}}
+    ad.update_audio_stats(docs_s, "2026-12-30", diag_c)
+    saved3 = json.loads(stats_path.read_text(encoding="utf-8"))
+    check("audio_stats: same day overwritten, other day kept",
+          saved3["days"]["2026-12-30"] == {"chunks": 1, "fallbacks": 0, "failures": 0, "avg_ms": 700, "max_ms": 700}
+          and saved3["days"]["2026-12-29"]["failures"] == 1, saved3["days"])
+    before = stats_path.read_text(encoding="utf-8")
+    check("audio_stats: diagnostics without chunks → no-op",
+          ad.update_audio_stats(docs_s, "2026-12-30", {}) is None
+          and stats_path.read_text(encoding="utf-8") == before)
+
+# 16-8) generate_daily_audio: 챕터 실패 → 조각 폴백 시 실패 블록 + 조각 기록 병합 · 한 줄 로그 · audio_stats · data JSON
+with tempfile.TemporaryDirectory() as td:
+    docs_g = Path(td) / "docs"
+    now_g = radar.datetime(2026, 12, 30, 7, 43, tzinfo=radar.KST)
+    meta_g = {"now": now_g, "mode": "digest", "candidates_total": 6, "llm_used": "gemini", "engine_note": "x"}
+    ad.write_daily_data(docs_g, ch_items, meta_g)
+    failed3 = [
+        ag.make_tts_chunk_record(1, 147, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", 2, 800, True),
+        ag.make_tts_chunk_record(2, 348, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", 2, 900, True),
+        ag.make_tts_chunk_record(3, 384, "gemini-3.8-flash-tts", None, 4, 1200, False),
+    ]
+    chunk_retry = [
+        ag.make_tts_chunk_record(1, 900, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", 2, 1000, True),
+        ag.make_tts_chunk_record(2, 800, "gemini-3.8-flash-tts", "gemini-3.8-flash-tts", 1, 600, True),
+        ag.make_tts_chunk_record(3, 600, "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", 2, 1100, True),
+    ]
+    e_ch = ag.ChapterSynthesisError("TTS 블록 3/8 합성 실패: HTTP 429")
+    e_ch.chunk_logs = failed3
+
+    def _fake_script_audio(turns, api_key, models=None, timeout=300, log=print):
+        return {"audio": ag._wav_bytes_from_raw(_pcm(1.0)), "mime": "audio/wav",
+                "model": "gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts", "mp3_direct": False,
+                "chunks": 3, "models": ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"],
+                "chunk_logs": [dict(c) for c in chunk_retry],
+                "diagnostics": ag._with_chunk_diagnostics({"chapter_mode": "chunked"}, [dict(c) for c in chunk_retry])}
+
+    log_lines = []
+    with mock.patch.object(ag, "request_script_with_length", return_value=(fake_turns, "gemini-3.5-flash-lite")), \
+         mock.patch.object(ag, "normalize_script_ending", side_effect=lambda turns, log=print: turns), \
+         mock.patch.object(ag, "synthesize_chaptered_audio", side_effect=e_ch), \
+         mock.patch.object(ag, "synthesize_script_audio", side_effect=_fake_script_audio), \
+         mock.patch.object(ag, "encode_to_mp3",
+                           side_effect=lambda audio, mime, out, **kw: (Path(out).write_bytes(b"ID3" + b"\x00" * 600), Path(out))[1]), \
+         mock.patch.object(ag, "probe_duration", return_value=12.3):
+        am = ag.generate_daily_audio(docs_g, ch_items, meta_g, api_key="k", log=log_lines.append)
+    dg = am["diagnostics"]
+    check("generate: chunk_fallback keeps failed block + chunk logs renumbered 1..6",
+          dg["chapter_mode"] == "chunk_fallback" and [c["chunk"] for c in dg["chunks"]] == [1, 2, 3, 4, 5, 6]
+          and dg["summary"]["chunks"] == 6 and dg["summary"]["failures"] == 1
+          and dg["summary"]["fallbacks"] == 4, dg)
+    check("generate: summary numbers",
+          dg["summary"] == {"chunks": 6, "fallbacks": 4, "failures": 1, "avg_ms": 933, "p95_ms": 1200}, dg["summary"])
+    stats_g = json.loads((docs_g / "data" / "audio_stats.json").read_text(encoding="utf-8"))
+    check("generate: audio_stats day entry written",
+          stats_g["days"]["2026-12-30"] == {"chunks": 6, "fallbacks": 4, "failures": 1, "avg_ms": 933, "max_ms": 1200},
+          stats_g)
+    summary_lines = [ln for ln in log_lines if "TTS 조각" in ln]
+    check("generate: Korean one-line summary logged",
+          any(ln.strip() == "TTS 조각 6개 · 폴백 4 · 실패 1 · 평균 0.93s · 최대 1.2s" for ln in summary_lines),
+          summary_lines)
+    check("generate: docs/data json keeps diagnostics as-is",
+          ad.set_audio_meta(docs_g, "2026-12-30", am) is True
+          and json.loads((docs_g / "data" / "2026-12-30.json").read_text(encoding="utf-8"))["audio"]["diagnostics"] == dg)
+    didx_g = json.loads((docs_g / "data" / "index.json").read_text(encoding="utf-8"))
+    check("generate: audio_stats.json not listed as a digest",
+          [x["date"] for x in didx_g["digests"]] == ["2026-12-30"], [x["date"] for x in didx_g["digests"]])
+
+# 16-9) 정상 per-block 경로: diagnostics.chunks·summary 가 audio_meta 로 그대로 전달
+with tempfile.TemporaryDirectory() as td:
+    docs_p = Path(td) / "docs"
+    with mock.patch.object(ag, "request_script_with_length", return_value=(fake_turns, "gemini-3.5-flash-lite")), \
+         mock.patch.object(ag, "normalize_script_ending", side_effect=lambda turns, log=print: turns), \
+         mock.patch.object(ag, "synthesize_chaptered_audio", return_value=ch_logged), \
+         mock.patch.object(ag, "encode_to_mp3",
+                           side_effect=lambda audio, mime, out, **kw: (Path(out).write_bytes(b"ID3" + b"\x00" * 600), Path(out))[1]), \
+         mock.patch.object(ag, "probe_duration", return_value=12.3):
+        am_p = ag.generate_daily_audio(docs_p, ch_items, meta_g, api_key="k", log=lambda *a: None)
+    check("generate: per-block diagnostics chunks/summary carried",
+          am_p["diagnostics"]["chunks"] == ch_logged["diagnostics"]["chunks"]
+          and am_p["diagnostics"]["summary"]["chunks"] == 8
+          and am_p["diagnostics"]["chapter_mode"] == "per-block", am_p.get("diagnostics"))
+
 print("\nALL TESTS PASSED")

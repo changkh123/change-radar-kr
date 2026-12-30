@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import os
 import re
 import shutil
@@ -31,13 +32,16 @@ from urllib.parse import quote
 import requests
 
 try:  # run.py 와 같은 폴더의 archive_data.py
-    from archive_data import sanitize_typos, find_unknown_model_ids
+    from archive_data import sanitize_typos, find_unknown_model_ids, update_audio_stats
 except Exception:  # pragma: no cover
     def sanitize_typos(t: str) -> str:  # type: ignore
         return t
 
     def find_unknown_model_ids(t: str, ctx: str) -> list[str]:  # type: ignore
         return []
+
+    def update_audio_stats(docs, date, diagnostics):  # type: ignore
+        return None
 
 WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
@@ -569,16 +573,93 @@ def _extract_audio(data: dict) -> tuple[bytes, str]:
     return b"".join(chunks), mime or "audio/wav"
 
 
+def _resolve_tts_models(models: list[str] | None) -> list[str]:
+    """synthesize_turns 가 시도하는 모델 순서(요청 모델 먼저, 기본 폴백 포함)."""
+    return [m for m in (models or ([TTS_MODEL] if TTS_MODEL else []) + DEFAULT_TTS_MODELS) if m]
+
+
+def make_tts_chunk_record(chunk: int, chars: int, requested_model: str, used_model: str | None,
+                          attempts: int, ms: int, ok: bool) -> dict:
+    """TTS 조각(블록) 1회 합성 기록 — 진단용 기준선 계측(logging only).
+
+    chunk(순번) · chars(글자 수) · requested_model(요청 모델) · used_model(성공 모델) ·
+    fallback(requested != used) · attempts(시도 HTTP 횟수) · ms(소요 ms) · ok(성공 여부).
+    실패한 조각은 ok=False · used_model=None · fallback=False 로 남긴다.
+    """
+    return {
+        "chunk": int(chunk),
+        "chars": int(chars),
+        "requested_model": requested_model or "",
+        "used_model": used_model if ok else None,
+        "fallback": bool(ok and used_model is not None and used_model != requested_model),
+        "attempts": int(attempts),
+        "ms": max(0, int(ms)),
+        "ok": bool(ok),
+    }
+
+
+def summarize_tts_chunks(chunks: list[dict]) -> dict:
+    """조각 기록 목록 → 요약 {chunks, fallbacks, failures, avg_ms, p95_ms}."""
+    rows = [c for c in (chunks or []) if isinstance(c, dict)]
+    n = len(rows)
+    fallbacks = sum(1 for c in rows if c.get("fallback"))
+    failures = sum(1 for c in rows if not c.get("ok", True))
+    ms_values = sorted(max(0, int(c.get("ms") or 0)) for c in rows)
+    if not n:
+        return {"chunks": 0, "fallbacks": 0, "failures": 0, "avg_ms": 0, "p95_ms": 0}
+    avg_ms = int(round(sum(ms_values) / n))
+    rank = max(1, math.ceil(0.95 * n))  # nearest-rank p95
+    p95_ms = ms_values[min(rank, n) - 1]
+    return {"chunks": n, "fallbacks": fallbacks, "failures": failures,
+            "avg_ms": avg_ms, "p95_ms": int(p95_ms)}
+
+
+def max_tts_chunk_ms(chunks: list[dict]) -> int:
+    return max((max(0, int(c.get("ms") or 0)) for c in (chunks or []) if isinstance(c, dict)), default=0)
+
+
+def format_tts_chunk_summary_line(chunks: list[dict], summary: dict | None = None) -> str:
+    """실행 로그용 한국어 한 줄 요약: `TTS 조각 8개 · 폴백 5 · 실패 0 · 평균 1.24s · 최대 2.8s`"""
+    s = summary or summarize_tts_chunks(chunks)
+    avg_s = float(s.get("avg_ms") or 0) / 1000.0
+    max_s = max_tts_chunk_ms(chunks) / 1000.0
+    return (f"TTS 조각 {int(s.get('chunks') or 0)}개 · 폴백 {int(s.get('fallbacks') or 0)} · "
+            f"실패 {int(s.get('failures') or 0)} · 평균 {avg_s:.2f}s · 최대 {max_s:.1f}s")
+
+
+def _with_chunk_diagnostics(diag: dict | None, chunks: list[dict]) -> dict:
+    """기존 diagnostics 키를 유지한 채 chunks 목록과 summary 를 병합한다."""
+    out = dict(diag or {})
+    out["chunks"] = list(chunks or [])
+    out["summary"] = summarize_tts_chunks(list(chunks or []))
+    return out
+
+
+def _renumber_chunks(chunks: list[dict]) -> list[dict]:
+    """여러 합성 단계(챕터 블록 → 조각 폴백)를 합친 기록의 chunk 순번을 1..N 으로 맞춘다."""
+    for i, c in enumerate(chunks, 1):
+        c["chunk"] = i
+    return chunks
+
+
 def synthesize_turns(turns: list[dict], api_key: str, models: list[str] | None = None,
                      timeout: int = 300, log=print) -> dict:
-    """2인 대화 turns → 오디오 바이트. {'audio': bytes, 'mime': str, 'model': str, 'mp3_direct': bool}"""
+    """2인 대화 turns → 오디오 바이트. {'audio': bytes, 'mime': str, 'model': str, 'mp3_direct': bool}
+
+    로깅용으로 requested_model(첫 요청 모델) · attempts(HTTP 시도 횟수) · ms(소요 ms)도 함께 담는다.
+    실패 예외에는 같은 값을 tts_attempts·tts_ms·requested_model 속성으로 붙인다.
+    """
     mp3_direct = shutil.which("ffmpeg") is None
-    models = [m for m in (models or ([TTS_MODEL] if TTS_MODEL else []) + DEFAULT_TTS_MODELS) if m]
+    models = _resolve_tts_models(models)
+    requested_model = models[0] if models else ""
     last_err: Exception | None = None
+    attempts = 0
+    started = time.monotonic()
     for model in models:
         url = f"{GEMINI_BASE}/{model}:generateContent"
         body = build_tts_body(turns, mp3_direct=mp3_direct)
         try:
+            attempts += 1
             r = requests.post(url, params={"key": api_key}, json=body, timeout=timeout)
         except requests.RequestException as e:
             last_err = e
@@ -589,6 +670,7 @@ def synthesize_turns(turns: list[dict], api_key: str, models: list[str] | None =
         if r.status_code == 400 and mp3_direct:
             # responseFormat 형식이 다르면 기본 WAV 로 재시도
             body = build_tts_body(turns, mp3_direct=False)
+            attempts += 1
             r = requests.post(url, params={"key": api_key}, json=body, timeout=timeout)
             if r.status_code < 400:
                 mp3_direct = False
@@ -602,8 +684,14 @@ def synthesize_turns(turns: list[dict], api_key: str, models: list[str] | None =
             last_err = e
             continue
         log(f"  TTS 성공: model={model} · mime={mime} · {len(audio):,} bytes")
-        return {"audio": audio, "mime": mime, "model": model, "mp3_direct": mp3_direct}
-    raise RuntimeError(f"TTS 합성 실패: {last_err}")
+        return {"audio": audio, "mime": mime, "model": model, "mp3_direct": mp3_direct,
+                "requested_model": requested_model, "attempts": attempts,
+                "ms": int(round((time.monotonic() - started) * 1000))}
+    err = RuntimeError(f"TTS 합성 실패: {last_err}")
+    err.tts_attempts = attempts  # type: ignore[attr-defined]
+    err.tts_ms = int(round((time.monotonic() - started) * 1000))  # type: ignore[attr-defined]
+    err.requested_model = requested_model  # type: ignore[attr-defined]
+    raise err
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -660,30 +748,75 @@ def synthesize_script_audio(turns: list[dict], api_key: str, models: list[str] |
 
     턴 경계에서 TTS_CHUNK_CHARS 조각으로 나눠 합성(조각마다 flash-tts → flash-lite 폴백, 1회 재시도)하고
     ffmpeg으로 PCM을 이어 붙여 하나의 WAV 바이트로 돌려준다(이후 encode_to_mp3 가 48 kbps MP3 인코딩).
+
+    조각별 성공/폴백 기록(chunk_logs)과 요약을 함께 돌려주고, 반환 diagnostics 에
+    chunks·summary 를 담는다. 실패 예외에는 chunk_logs·diagnostics 를 속성으로 붙인다.
     """
     chunks = split_turns_for_tts(turns)
     ffmpeg = shutil.which("ffmpeg")
+    model_list = _resolve_tts_models(models)
+    requested_model = model_list[0] if model_list else ""
     if len(chunks) <= 1 or ffmpeg is None:
-        synth = synthesize_turns(turns, api_key, models=models, timeout=timeout, log=log)
+        chars = sum(len(t.get("text") or "") for t in turns)
+        started = time.monotonic()
+        try:
+            synth = synthesize_turns(turns, api_key, models=models, timeout=timeout, log=log)
+        except Exception as e:
+            ms = int(getattr(e, "tts_ms", int(round((time.monotonic() - started) * 1000))))
+            logs = [make_tts_chunk_record(1, chars, getattr(e, "requested_model", requested_model),
+                                          None, int(getattr(e, "tts_attempts", 1)), ms, False)]
+            try:
+                e.chunk_logs = logs  # type: ignore[attr-defined]
+                e.diagnostics = _with_chunk_diagnostics(
+                    {"chapter_mode": "chunked", "models_requested": model_list}, logs)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+            raise
+        ms = int(synth.get("ms", int(round((time.monotonic() - started) * 1000))))
+        logs = [make_tts_chunk_record(1, chars, synth.get("requested_model") or requested_model,
+                                      synth["model"], int(synth.get("attempts", 1)), ms, True)]
         synth["chunks"] = 1
         synth["models"] = [synth["model"]]
+        synth["chunk_logs"] = logs
+        synth["diagnostics"] = _with_chunk_diagnostics(
+            {"chapter_mode": "chunked", "models_requested": model_list}, logs)
         return synth
     log(f"  TTS 분할 합성: {len(turns)}턴 → {len(chunks)}조각 "
         f"({', '.join(str(sum(len(t['text']) for t in c)) for c in chunks)}자)")
     results: list[dict] = []
+    chunk_logs: list[dict] = []
     for i, ch in enumerate(chunks, 1):
+        chars = sum(len(t.get("text") or "") for t in ch)
         got = None
         last_err: Exception | None = None
+        total_attempts = 0
+        total_ms = 0
         for attempt in (1, 2):
+            started = time.monotonic()
             try:
                 got = synthesize_turns(ch, api_key, models=models, timeout=timeout, log=log)
+                total_attempts += int(got.get("attempts", 1))
+                total_ms += int(got.get("ms", int(round((time.monotonic() - started) * 1000))))
                 break
             except Exception as e:  # 조각 하나 실패 시 1회 재시도, 그래도 안 되면 전체 실패
                 last_err = e
+                total_attempts += int(getattr(e, "tts_attempts", 1))
+                total_ms += int(getattr(e, "tts_ms", int(round((time.monotonic() - started) * 1000))))
                 log(f"  ! TTS 조각 {i}/{len(chunks)} 실패(시도 {attempt}/2): {e}")
         if got is None:
-            raise RuntimeError(f"TTS 조각 {i}/{len(chunks)} 합성 실패: {last_err}")
+            chunk_logs.append(make_tts_chunk_record(i, chars, requested_model, None,
+                                                    total_attempts, total_ms, False))
+            err = RuntimeError(f"TTS 조각 {i}/{len(chunks)} 합성 실패: {last_err}")
+            try:
+                err.chunk_logs = chunk_logs  # type: ignore[attr-defined]
+                err.diagnostics = _with_chunk_diagnostics(
+                    {"chapter_mode": "chunked", "models_requested": model_list}, chunk_logs)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+            raise err
         results.append(got)
+        chunk_logs.append(make_tts_chunk_record(i, chars, got.get("requested_model") or requested_model,
+                                                got["model"], total_attempts, total_ms, True))
     gap = b"\x00\x00" * int(24000 * TTS_CHUNK_GAP_SEC)
     pcm = gap.join(_decode_to_pcm(r["audio"], r["mime"], bool(r.get("mp3_direct")), ffmpeg) for r in results)
     wav = _wav_bytes_from_raw(pcm, rate=24000, channels=1)
@@ -693,7 +826,9 @@ def synthesize_script_audio(turns: list[dict], api_key: str, models: list[str] |
             models_used.append(r["model"])
     log(f"  TTS 조각 합침: {len(results)}조각 · {len(pcm):,} bytes PCM · models={','.join(models_used)}")
     return {"audio": wav, "mime": "audio/wav", "model": ",".join(models_used), "mp3_direct": False,
-            "chunks": len(chunks), "models": models_used}
+            "chunks": len(chunks), "models": models_used, "chunk_logs": chunk_logs,
+            "diagnostics": _with_chunk_diagnostics(
+                {"chapter_mode": "chunked", "models_requested": model_list}, chunk_logs)}
 
 
 class ChapterSynthesisError(RuntimeError):
@@ -720,27 +855,49 @@ def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: s
     seen: set[str] = set()
     model_list = [m for m in model_list if not (m in seen or seen.add(m))]
     log(f"  TTS 챕터별 합성: {len(blocks)}블록 · models={','.join(model_list)}")
+    requested_model = model_list[0] if model_list else ""
     results: list[dict] = []
+    chunk_logs: list[dict] = []
     for bi, b in enumerate(blocks, 1):
         seg = turns[b["turn_start"]:b["turn_end"]]
+        chars = sum(len(t.get("text") or "") for t in seg)
         got = None
         last_err: Exception | None = None
+        total_attempts = 0
+        total_ms = 0
         for attempt in (1, 2):
+            started = time.monotonic()
             try:
                 got = synthesize_turns(seg, api_key, models=model_list, timeout=timeout, log=log)
+                total_attempts += int(got.get("attempts", 1))
+                total_ms += int(got.get("ms", int(round((time.monotonic() - started) * 1000))))
                 break
             except Exception as e:  # noqa: BLE001 — 블록 실패 → 1회 재시도, 그래도 실패하면 폴백
                 last_err = e
+                total_attempts += int(getattr(e, "tts_attempts", 1))
+                total_ms += int(getattr(e, "tts_ms", int(round((time.monotonic() - started) * 1000))))
                 log(f"  ! TTS 블록 {bi}/{len(blocks)} 실패(시도 {attempt}/2): {e}")
                 if attempt == 1:
                     time.sleep(1.5)
         if got is None:
-            raise ChapterSynthesisError(f"TTS 블록 {bi}/{len(blocks)} 합성 실패: {last_err}")
+            chunk_logs.append(make_tts_chunk_record(bi, chars, requested_model, None,
+                                                    total_attempts, total_ms, False))
+            err = ChapterSynthesisError(f"TTS 블록 {bi}/{len(blocks)} 합성 실패: {last_err}")
+            try:
+                err.chunk_logs = chunk_logs  # type: ignore[attr-defined]
+                err.diagnostics = _with_chunk_diagnostics(
+                    {"chapter_mode": "per-block", "chapter_fallback": True,
+                     "models_requested": model_list}, chunk_logs)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+            raise err
         pcm = _decode_to_pcm(got["audio"], got["mime"], bool(got.get("mp3_direct")), ffmpeg)
         sec = len(pcm) / float(PCM_BYTES_PER_SEC)
         results.append({"block": b, "pcm": pcm, "sec": sec, "model": got["model"],
                         "fallback": got["model"] != model_list[0],
-                        "chars": sum(len(t.get("text") or "") for t in seg)})
+                        "chars": chars})
+        chunk_logs.append(make_tts_chunk_record(bi, chars, got.get("requested_model") or requested_model,
+                                                got["model"], total_attempts, total_ms, True))
         log(f"  TTS 블록 {bi}/{len(blocks)}: {b['kind']} · "
             f"{chapter_label(b['item'].get('title_ko') or b['item'].get('title'), b['item'].get('vendor', '')) if b['item'] else b['kind']} · "
             f"{sec:.2f}s · model={got['model']} · {results[-1]['chars']}자")
@@ -783,10 +940,12 @@ def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: s
         if r["model"] not in models_used:
             models_used.append(r["model"])
     log(f"  TTS 챕터 합침: {len(results)}블록 · {total_sec}s · models={','.join(models_used)}")
+    diagnostics = _with_chunk_diagnostics(
+        {"chapter_mode": "per-block", "chapter_fallback": False,
+         "models_requested": model_list, "blocks": diag_blocks}, chunk_logs)
     return {"audio": wav, "mime": "audio/wav", "model": ",".join(models_used), "mp3_direct": False,
             "chunks": len(results), "models": models_used, "chapters": chapters, "total_sec": total_sec,
-            "diagnostics": {"chapter_mode": "per-block", "chapter_fallback": False,
-                            "models_requested": model_list, "blocks": diag_blocks}}
+            "chunk_logs": chunk_logs, "diagnostics": diagnostics}
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -951,6 +1110,16 @@ def _audio_enabled(enabled: bool | None) -> bool:
     return val not in ("0", "false", "no", "off", "")
 
 
+def _write_audio_stats_safe(docs: Path, day: str, diagnostics: dict | None, log=print) -> None:
+    """docs/data/audio_stats.json 하루 집계를 갱신한다(실패해도 오디오 생성은 계속)."""
+    if not isinstance(diagnostics, dict) or not isinstance(diagnostics.get("chunks"), list):
+        return
+    try:
+        update_audio_stats(Path(docs), day, diagnostics)
+    except Exception as e:
+        log(f"  ! audio_stats 갱신 실패(계속): {e}")
+
+
 def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
                          api_key: str | None = None,
                          script_models: list[str] | None = None,
@@ -997,20 +1166,54 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
 
     # B) TTS 합성 — 항목 블록별 합성으로 실제 챕터 시각을 얻고, 실패하면 기존 조각 합성으로 폴백(챕터 없음)
     blocks = plan_chapter_blocks(turns, selected)
+    models_requested = _resolve_tts_models(tts_models)
     synth: dict
     if blocks:
         try:
             synth = synthesize_chaptered_audio(turns, blocks, api_key, models=tts_models, log=log)
         except ChapterSynthesisError as e:
             log(f"  ! 챕터별 TTS 실패 → 기존 조각 합성으로 폴백(챕터 생략): {e}")
-            synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
-            synth["diagnostics"] = {"chapter_mode": "chunk_fallback", "chapter_fallback": True,
-                                    "fallback_reason": str(e)[:200], "models_requested": list(tts_models or DEFAULT_TTS_MODELS)}
+            failed_logs = list(getattr(e, "chunk_logs", []) or [])
+            base_diag = {"chapter_mode": "chunk_fallback", "chapter_fallback": True,
+                         "fallback_reason": str(e)[:200], "models_requested": models_requested}
+            try:
+                synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
+            except Exception as e2:
+                logs = _renumber_chunks(failed_logs + list(getattr(e2, "chunk_logs", []) or []))
+                diag = _with_chunk_diagnostics(base_diag, logs)
+                log("  " + format_tts_chunk_summary_line(logs, diag["summary"]))
+                _write_audio_stats_safe(docs, day, diag, log)
+                try:
+                    e2.chunk_logs = logs  # type: ignore[attr-defined]
+                    e2.diagnostics = diag  # type: ignore[attr-defined]
+                except Exception:
+                    pass
+                raise
+            logs = _renumber_chunks(failed_logs + list(synth.get("chunk_logs") or []))
+            synth["diagnostics"] = _with_chunk_diagnostics(base_diag, logs)
     else:
         log("  챕터: 대본 구조가 항목 블록과 맞지 않아 챕터 생략(기존 조각 합성)")
-        synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
-        synth["diagnostics"] = {"chapter_mode": "no_chapters", "chapter_fallback": False,
-                                "fallback_reason": "script_structure_mismatch"}
+        base_diag = {"chapter_mode": "no_chapters", "chapter_fallback": False,
+                     "fallback_reason": "script_structure_mismatch", "models_requested": models_requested}
+        try:
+            synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
+        except Exception as e:
+            logs = list(getattr(e, "chunk_logs", []) or [])
+            diag = _with_chunk_diagnostics(base_diag, logs)
+            log("  " + format_tts_chunk_summary_line(logs, diag["summary"]))
+            _write_audio_stats_safe(docs, day, diag, log)
+            try:
+                e.chunk_logs = logs  # type: ignore[attr-defined]
+                e.diagnostics = diag  # type: ignore[attr-defined]
+            except Exception:
+                pass
+            raise
+        synth["diagnostics"] = _with_chunk_diagnostics(base_diag, list(synth.get("chunk_logs") or []))
+    diag = synth.get("diagnostics") or {}
+    if not isinstance(diag.get("chunks"), list):
+        diag = _with_chunk_diagnostics(diag, list(synth.get("chunk_logs") or []))
+        synth["diagnostics"] = diag
+    log("  " + format_tts_chunk_summary_line(diag.get("chunks") or [], diag.get("summary")))
     mp3_path = audio_dir / f"{day}.mp3"
     tmp_mp3 = audio_dir / f".{day}.tmp.mp3"
     encode_to_mp3(synth["audio"], synth["mime"], tmp_mp3, mp3_direct=synth["mp3_direct"])
@@ -1040,6 +1243,7 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     if synth.get("diagnostics"):
         audio_meta["diagnostics"] = synth["diagnostics"]
     update_audio_index(docs, {day: audio_meta})
+    _write_audio_stats_safe(docs, day, audio_meta.get("diagnostics"), log)
     log(f"  오디오 저장: audio/{day}.mp3 ({mp3_path.stat().st_size:,} B, {duration}s) · "
         f"engine={engine}")
     return audio_meta
