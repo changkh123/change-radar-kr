@@ -4,16 +4,49 @@
   "title": "체인지레이더 KR — 2026-12-30 (수)",
   "podcast": "팟캐스트 오이지",
   "mode": "digest",
-  "generated_at": "2026-12-30 11:52 KST",
-  "generated_at_iso": "2026-12-30T11:52:50+09:00",
-  "candidates_total": 1,
-  "selected_count": 1,
+  "generated_at": "2026-12-30 11:08 KST",
+  "generated_at_iso": "2026-12-30T11:08:30+09:00",
+  "candidates_total": 7,
+  "selected_count": 6,
   "engine": "gemini",
   "engine_note": "Gemini Flash-Lite 요약",
-  "meta": "후보 1건 중 1건 선별 · 생성 2026-12-30 11:52 KST · Gemini Flash-Lite 요약",
+  "meta": "후보 7건 중 6건 선별 · 생성 2026-12-30 11:08 KST · Gemini Flash-Lite 요약",
   "items": [
     {
-      "id": "ee9bb88f748b3664",
+      "id": "6de9c8ccb9103f00",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "breaking",
+      "category": "브레이킹·디프리케이션",
+      "source": "Together AI Changelog",
+      "source_id": "together-changelog",
+      "vendor": "Together AI",
+      "title": "Together AI: 파인튜닝 리소스·세션 ID 포맷 변경 및 신규 기능 추가",
+      "original_title": "Post-training: prefixed model resource and session IDs",
+      "summary": [
+        "신규 파인튜닝 모델 리소스 ID는 mr_로, 세션 ID는 ts_로 시작하며 32자리 16진수가 붙음.",
+        "기존 UUID 형태의 ID도 API와 CLI에서 계속 지원되나, UUID 검증 로직이 있다면 수정 필요.",
+        "DeepSeek-V4.1-Flash-1017 모델에 대한 HIPAA 준수 서버러스 인퍼런스 및 전용 엔드포인트 모델 추가."
+      ],
+      "why_it_matters": "ID 형식을 엄격하게 UUID로 검증하는 클라이언트 코드가 있는 경우 파인튜닝 작업 연동에서 예외가 발생할 수 있습니다.",
+      "action": "코드 내 ID 검증 로직이 mr_ 및 ts_ 접두사 형태를 허용하도록 수정하세요.",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "published": "2026-12-30",
+      "models": [
+        "model resource IDs",
+        "session IDs"
+      ],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": null,
+      "url": "https://docs.together.ai/docs/changelog#december-14-2026",
+      "engine": "llm:gemini",
+      "confidence": 0.95
+    },
+    {
+      "id": "bbbd140da6bfeaab",
       "date": "2026-12-30",
       "priority": "P1",
       "severity": "breaking",
@@ -21,42 +54,185 @@
       "source": "OpenAI API Deprecations",
       "source_id": "openai-api-deprecations",
       "vendor": "OpenAI",
-      "title": "OpenAI 이미지 모델 gpt-image-2 계열, 2027-02-10 종료",
-      "original_title": "OpenAI model deprecation: gpt-image-2, gpt-image-2-2026-04-21 — shutdown Feb 10, 2027",
+      "title": "OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료",
+      "original_title": "OpenAI model deprecation: gpt-realtime, gpt-realtime-2025-08-28, gpt-audio, gpt-audio-2025-08-28 … — shutdown Jan 20, 2027",
       "summary": [
-        "대상 모델: gpt-image-2 및 gpt-image-2-2026-04-21.",
-        "종료일: 2027년 2월 10일.",
-        "권장 대체 모델: gpt-image-2.6-sunburst 또는 gpt-image-2.6-flare."
+        "종료일: 2027-01-20, 대상: gpt-realtime, gpt-audio, gpt-4o-audio, gpt-4o-realtime 등 13개 모델.",
+        "권장 대체 모델: gpt-realtime-2.1, gpt-audio-1.5, gpt-realtime-2.1-mini 등.",
+        "해당 모델을 사용하는 API 호출 및 실시간·오디오 파이프라인 중단 예정."
       ],
-      "why_it_matters": "해당 모델을 사용하는 API 호출은 종료일 이후 실패하게 되므로 마이그레이션이 필수적입니다.",
-      "action": "사용 중인 모델 ID를 확인하고 gpt-image-2.6 계열로 코드를 수정한 뒤 회귀 테스트를 수행하세요.",
+      "why_it_matters": "해당 모델을 하드코딩하여 사용 중인 오디오·실시간 연동 코드가 2027년 1월 20일 이후 에러를 반환합니다.",
+      "action": "대상 모델 목록을 확인하고, 2027-01-20 전까지 권장 대체 모델(gpt-realtime-2.1 등)로 코드를 마이그레이션하세요.",
       "action_required": true,
-      "deadline": "2027-02-10",
-      "days_left": 42,
-      "published": "2026-11-10",
+      "deadline": "2027-01-20",
+      "days_left": 21,
+      "published": "2026-07-20",
       "models": [
-        "gpt-image-2",
-        "gpt-image-2-2026-04-21"
+        "gpt-realtime",
+        "gpt-realtime-2025-08-28",
+        "gpt-audio",
+        "gpt-audio-2025-08-28",
+        "gpt-4o-audio",
+        "gpt-4o-realtime",
+        "gpt-realtime-mini",
+        "gpt-realtime-mini-2025-12-15"
       ],
-      "replacement": "gpt-image-2.6-sunburst",
+      "replacement": "gpt-realtime-2.1 / gpt-audio-1.5 / gpt-realtime-2.1-mini / gpt-4o-mini-transcribe-2025-12-15",
       "replacements": [
-        "gpt-image-2.6-sunburst"
+        "gpt-realtime-2.1",
+        "gpt-audio-1.5",
+        "gpt-realtime-2.1-mini",
+        "gpt-4o-mini-transcribe-2025-12-15"
       ],
       "excerpt": null,
-      "url": "https://developers.openai.com/api/docs/deprecations#2026-11-10-gpt-image-2",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models",
+      "engine": "llm:gemini",
+      "confidence": 0.95
+    },
+    {
+      "id": "feb91e312cd6a6db",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "breaking",
+      "category": "브레이킹·디프리케이션",
+      "source": "Anthropic Model Deprecations",
+      "source_id": "anthropic-model-deprecations",
+      "vendor": "Anthropic",
+      "title": "Anthropic: Claude Opus 4.5 모델, 2027-01-22 종료",
+      "original_title": "Anthropic deprecation: Claude Opus 4.5 model — retirement January 22, 2027",
+      "summary": [
+        "대상 모델: claude-opus-4-5-20251101",
+        "종료일: 2027년 1월 22일",
+        "권장 대체 모델: claude-opus-5-6 또는 claude-opus-5-5"
+      ],
+      "why_it_matters": "해당 모델을 호출하는 API 요청이 2027년 1월 22일 이후 실패하게 됩니다.",
+      "action": "코드 내 모델 ID를 권장 대체 모델인 claude-opus-5-6 또는 claude-opus-5-5로 변경하고 회귀 테스트를 진행하세요.",
+      "action_required": true,
+      "deadline": "2027-01-22",
+      "days_left": 23,
+      "published": "2026-11-23",
+      "models": [
+        "claude-opus-4-5-20251101"
+      ],
+      "replacement": "claude-opus-5-6",
+      "replacements": [
+        "claude-opus-5-6"
+      ],
+      "excerpt": null,
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model",
       "engine": "llm:gemini",
       "confidence": 0.98
+    },
+    {
+      "id": "084e6331512a898f",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "breaking",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "openai-api-deprecations",
+      "vendor": "OpenAI",
+      "title": "OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료",
+      "original_title": "OpenAI model deprecation: gpt-5.5-cyber-preview — shutdown Feb 1, 2027",
+      "summary": [
+        "종료일: 2027-02-01, 대상: gpt-5.5-cyber-preview.",
+        "권장 대체 모델: 사용 가능한 가장 성능이 뛰어난 사이버 보안 모델.",
+        "공지일: 2026-11-05."
+      ],
+      "why_it_matters": "gpt-5.5-cyber-preview를 지정하여 사용하는 사이버 보안 관련 기능 및 워크플로우가 2027년 2월 1일 이후 중단됩니다.",
+      "action": "코드에서 gpt-5.5-cyber-preview 모델 ID를 최신 대체 모델로 교체하고 테스트하세요.",
+      "action_required": true,
+      "deadline": "2027-02-01",
+      "days_left": 33,
+      "published": "2026-11-05",
+      "models": [
+        "gpt-5.5-cyber-preview"
+      ],
+      "replacement": "The most capable cyber model available to you.",
+      "replacements": [
+        "The most capable cyber model available to you"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber",
+      "engine": "llm:gemini",
+      "confidence": 0.95
+    },
+    {
+      "id": "00463577706dcaa8",
+      "date": "2026-12-30",
+      "priority": "P3",
+      "severity": "launch",
+      "category": "신규 출시",
+      "source": "Together AI Changelog",
+      "source_id": "together-changelog",
+      "vendor": "Together AI",
+      "title": "Together AI: DeepSeek-V4.1-Flash 서버리스 출시 및 B200 후학습 가격 인상",
+      "original_title": "New serverless models",
+      "summary": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214 모델 서버리스 출시 (1M 컨텍스트, FP4, 펑션콜 지원).",
+        "가격: 입력 $0.24 / 출력 $0.96 / 캐시 입력 $0.0048 (100만 토큰당), HIPAA 규정 준수 지원.",
+        "B200-SXM GPU 후학습 비용이 시간당 $9에서 $11로 인상됨."
+      ],
+      "why_it_matters": "DeepSeek 신규 모델을 서버리스 환경에서 저렴하게 도입할 수 있으며, B200 GPU 파인튜닝 비용이 증가합니다.",
+      "action": "가격표와 컨텍스트 한도를 원문에서 확인하고, 다음 실험에서 현 모델과 비용·품질을 비교해 보세요.",
+      "action_required": false,
+      "deadline": null,
+      "days_left": null,
+      "published": "2026-12-30",
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+        "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B"
+      ],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": null,
+      "url": "https://docs.together.ai/docs/changelog#december-15-2026",
+      "engine": "llm:gemini",
+      "confidence": 0.95
+    },
+    {
+      "id": "67c28c189411b872",
+      "date": "2026-12-30",
+      "priority": "P3",
+      "severity": "launch",
+      "category": "신규 출시",
+      "source": "Together AI Changelog",
+      "source_id": "together-changelog",
+      "vendor": "Together AI",
+      "title": "Together AI: DeepSeek-V4.1-Flash 스팟 모델 출시 및 GLM-5.3 가격 인하",
+      "original_title": "New serverless models",
+      "summary": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot 모델 출시 (1M 컨텍스트, NVFP4, 펑션콜 지원).",
+        "스팟 가격: 입력 $0.20 / 출력 $0.80 / 캐시 입력 $0.004 (100만 토큰당).",
+        "zai-org/GLM-5.3 가격 인하 적용 (입력 $1.40 → $1.26, 출력 $4.40 → $3.96)."
+      ],
+      "why_it_matters": "GLM-5.3 사용 비용이 절감되며, 새로운 스팟 인스턴스 모델을 통해 비용을 추가 절감할 수 있습니다.",
+      "action": "가격표와 컨텍스트 한도를 원문에서 확인하고, 다음 실험에서 현 모델과 비용·품질을 비교해 보세요.",
+      "action_required": false,
+      "deadline": null,
+      "days_left": null,
+      "published": "2026-12-30",
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+        "zai-org/GLM-5.3"
+      ],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": null,
+      "url": "https://docs.together.ai/docs/changelog#december-10-2026",
+      "engine": "llm:gemini",
+      "confidence": 0.95
     }
   ],
   "audio": {
     "audio": "audio/2026-12-30.mp3",
     "script": "audio/2026-12-30.txt",
-    "duration_sec": 111.5,
-    "size_bytes": 669360,
-    "items_count": 1,
-    "engine": "gemini-tts:gemini-3.8-flash-tts",
+    "duration_sec": 298.1,
+    "size_bytes": 1789104,
+    "items_count": 6,
+    "engine": "gemini-tts:gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts",
     "script_engine": "gemini:gemini-3.5-flash-lite",
-    "tts_chunks": 1,
+    "tts_chunks": 2,
     "hosts": [
       "수진",
       "민재"
