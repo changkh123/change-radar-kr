@@ -1351,6 +1351,18 @@ def build_llm_payload(batch: list[dict], items_by_id: dict[str, Item], max_body_
     return json.dumps(arr, ensure_ascii=False)
 
 
+def _normalize_migration(m: object) -> dict | None:
+    """LLM 출력의 migration({before, after, note})을 검증한다. 비었으면 None."""
+    if not isinstance(m, dict):
+        return None
+    before = clean(str(m.get("before") or ""))[:800]
+    after = clean(str(m.get("after") or ""))[:800]
+    note = clean(str(m.get("note") or ""))[:300]
+    if not before and not after:
+        return None
+    return {"before": before, "after": after, "note": note}
+
+
 def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
     """LLM 출력 1건을 검증·병합. 검증 실패 시 예외(→ 규칙 결과로 폴백)."""
     grades_cfg = rules["grades"]
@@ -1392,6 +1404,9 @@ def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
         affected = cand.get("affected") or []
     affected = [clean(a) for a in affected if clean(a)][:8]
     replacement = clean(raw.get("replacement")) or None
+    migration = _normalize_migration(raw.get("migration"))
+    if sev == "launch":
+        migration = None  # 신규 출시는 마이그레이션 대상이 아니다
 
     # 신규 출시(launch)는 정보성 — action_required 기본 false(LLM이 true로 줘도 false로 둔다)
     action_required = False if sev == "launch" else bool(raw.get("action_required", sev in ("breaking", "security", "cost")))
@@ -1411,6 +1426,7 @@ def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
         "confidence": round(conf, 2),
         "source_url": cand["url"],  # 환각 URL 방지 — 원문 URL 로 고정
         "is_noise": is_noise,
+        "migration": migration,
         "engine": f"llm:{raw.get('_provider', '') or 'llm'}",
     })
     out.pop("_provider", None)
@@ -1752,6 +1768,8 @@ def record_to_result(rec: dict) -> dict:
         "source_url": rec.get("url") or "",
         "engine": rec.get("engine") or "rule",
         "confidence": rec.get("confidence"),
+        "providers": list(rec.get("providers") or []),
+        "migration": rec.get("migration") or None,
     }
 
 

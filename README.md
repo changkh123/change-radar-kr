@@ -146,6 +146,12 @@ python3 run.py --mode digest
 - 선별 항목 순서(변경·종료 먼저 → 전환 멘트 → 신규 출시)로 Gemini Flash-Lite가 2인 대본(수진·민재)을 만든다. `outline` 골격으로 22~28턴, 발화 2,100~2,500자(절대 2,600자 이하, 사람이 말해 4분 30초~5분 30초). 분량이 범위 밖이면 최대 2번 다시 요청.
 - TTS는 턴 경계에서 ~1,300자 조각으로 나눠 `gemini-3.8-flash-tts`(→ flash-lite 폴백)로 합성하고 ffmpeg으로 이어 붙여 **mono 24 kHz 48 kbps MP3**(5분 ≈ 1.8 MB)로 인코딩한다(`docs/audio/YYYY-MM-DD.mp3`·`.txt`·`index.json`).
 - 오디오 생성 실패는 다이제스트·알림을 깨지 않는다(발송·아카이브 뒤 try/except).
+- **항목별 챕터**: 대본을 항목 블록(인트로 → 변경 항목 ×pc → 전환+신규 항목 ×pl → 아웃트로)으로 나눠 블록별로 TTS를 합성하고, 실제 PCM 길이 + 0.15초 간격으로 `audio.chapters`의 `start_sec`를 계산한다(`{kind, item_id, item_index, label, start_sec, turn_start, turn_end}`). 블록 합성이 실패하면 기존 조각 합성으로 폴백하고 그날은 챕터를 생략한다 — `audio.diagnostics`에 `chapter_mode`(`per-block`/`chunk_fallback`/`no_chapters`)와 블록별 모델·폴백 여부가 남는다.
+
+### 개발자 기능 3종 (웹 `docs/index.html` · 개인 미니앱)
+- **내 스택 맞춤**: 아카이브 레코드 `providers`(제공자 키 배열 — 예 `["openai"]`, `["together","deepseek"]`)를 `archive_data.detect_providers`가 vendor·제목·요약·모델·URL에서 판별한다. 웹은 `localStorage` `poe:stack`, 미니앱은 `stack` 키에 `{providers, keywords}`를 저장하고, 카드 배지·`내 스택만` 필터·설정 시트를 제공한다(과거 JSON은 클라이언트가 같은 패턴으로 추정).
+- **마이그레이션 키트**: LLM 스키마의 `migration: {before, after, note} | null`(원문 근거가 있을 때만, `launch`는 null)을 `apply_llm_output`이 검증하고 `archive_data.item_to_record`가 레코드에 싣는다. 상세 시트에서 Before/After 코드 블록·복사·공식 문서 링크를 보여 주고, 종료일이 있는 항목은 클라이언트에서 종료일 종일 일정(.ics, KST, D-7·D-1 09:00 `VALARM`)을 만들어 내려받는다.
+- **챕터 점프·대본 하이라이트**: 플레이어의 챕터 칩을 누르면 해당 `start_sec`로 이동하고, 재생 위치의 챕터를 강조한다. 대본 시트는 `turn_start~turn_end`와 글자 수 비례로 현재 재생 줄을 하이라이트한다(챕터 없는 옛 날짜는 그대로 동작).
 
 ## 5. LLM 키 없이 도는 범위 vs 키를 넣으면 달라지는 점
 

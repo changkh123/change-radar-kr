@@ -27,6 +27,84 @@ SEVERITY_KO = {
     "launch": "신규 출시",
 }
 
+# ── 제공자(provider) 판별 — '내 스택 맞춤' 기능의 기반 ────────────────────────
+# 웹/미니앱의 PROVIDER_PATTERNS 와 같은 키·의미를 쓴다(과거 JSON 은 클라이언트가 같은
+# 규칙으로 추정하므로 새 필드가 없어도 동작). 검색 대상: vendor/source/title/summary/models/url.
+PROVIDER_CATALOG: list[tuple[str, str]] = [
+    ("openai", "OpenAI"),
+    ("anthropic", "Anthropic"),
+    ("google", "Google / Gemini"),
+    ("together", "Together AI"),
+    ("deepseek", "DeepSeek"),
+    ("xai", "xAI"),
+    ("zhipu", "Z.ai (GLM)"),
+    ("meta", "Meta (Llama)"),
+    ("mistral", "Mistral"),
+    ("qwen", "Qwen"),
+    ("nvidia", "NVIDIA"),
+    ("openrouter", "OpenRouter"),
+    ("vercel", "Vercel AI SDK"),
+    ("cursor", "Cursor"),
+    ("mcp", "MCP"),
+    ("github", "GitHub"),
+    ("cohere", "Cohere"),
+]
+
+PROVIDER_PATTERNS: dict[str, re.Pattern] = {
+    "openai": re.compile(r"\bopenai\b|\bgpt-[a-z0-9]|developers\.openai\.com|\bo[1-9]\b", re.I),
+    "anthropic": re.compile(r"anthropic|claude", re.I),
+    "google": re.compile(r"gemini|generativelanguage|\bgoogle\b", re.I),
+    "together": re.compile(r"together\s*ai|together-changelog|docs\.together\.ai", re.I),
+    "deepseek": re.compile(r"deepseek", re.I),
+    "xai": re.compile(r"\bxai\b|\bgrok\b", re.I),
+    "zhipu": re.compile(r"\bglm[\s.-]?\d|zai-org|\bz\.ai\b", re.I),
+    "meta": re.compile(r"\bllama\b|meta-llama", re.I),
+    "mistral": re.compile(r"mistral|codestral", re.I),
+    "qwen": re.compile(r"\bqwen", re.I),
+    "nvidia": re.compile(r"nvidia|nemotron", re.I),
+    "openrouter": re.compile(r"openrouter", re.I),
+    "vercel": re.compile(r"vercel", re.I),
+    "cursor": re.compile(r"\bcursor\b", re.I),
+    "mcp": re.compile(r"\bmcp\b|model\s+context\s+protocol", re.I),
+    "github": re.compile(r"\bgithub\b", re.I),
+    "cohere": re.compile(r"\bcohere\b", re.I),
+}
+
+
+def detect_providers(fields: dict) -> list[str]:
+    """항목 필드에서 관련 제공자 키 목록을 카탈로그 순서로 뽑는다."""
+    parts: list[str] = []
+    for k in ("vendor", "source", "source_name", "source_id", "title", "title_ko", "original_title", "url",
+              "replacement", "why_it_matters", "impact_kr", "action", "action_kr"):
+        v = fields.get(k)
+        if v:
+            parts.append(str(v))
+    for k in ("summary", "summary_kr_3lines", "models", "affected", "replacements"):
+        v = fields.get(k)
+        if isinstance(v, list):
+            parts.extend(str(x) for x in v if x)
+        elif v:
+            parts.append(str(v))
+    hay = " ".join(parts)
+    out: list[str] = []
+    for key, _label in PROVIDER_CATALOG:
+        pat = PROVIDER_PATTERNS.get(key)
+        if pat and pat.search(hay):
+            out.append(key)
+    return out
+
+
+def normalize_migration(m: Any) -> dict | None:
+    """LLM/데이터의 migration({before, after, note})을 검증·정리한다. 해당 없으면 None."""
+    if not isinstance(m, dict):
+        return None
+    before = sanitize_typos(str(m.get("before") or "").strip())[:800]
+    after = sanitize_typos(str(m.get("after") or "").strip())[:800]
+    note = sanitize_typos(str(m.get("note") or "").strip())[:300]
+    if not before and not after:
+        return None
+    return {"before": before, "after": after, "note": note}
+
 # LLM 출력에서 자주 나오는 표기 오류 교정(대본·데이터 공용).
 TYPO_FIXES: list[tuple[str, str]] = [
     ("gpt-opus-5-6", "claude-opus-5-6"),
@@ -129,6 +207,10 @@ def item_to_record(r: dict, day: str) -> dict:
         "engine": str(r.get("engine") or "rule"),
         "confidence": r.get("confidence"),
     }
+    rec["providers"] = detect_providers(rec)
+    mig = normalize_migration(r.get("migration"))
+    if mig:
+        rec["migration"] = mig
     return rec
 
 

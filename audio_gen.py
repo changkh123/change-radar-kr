@@ -378,6 +378,102 @@ def _plan_turns(n_change: int, n_launch: int) -> tuple[int, int]:
     return pc, pl
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+# 항목별 챕터 — 대본 turns를 항목 블록으로 나누고, 블록별 TTS 길이로 실제 시작 시각을 계산
+# ═══════════════════════════════════════════════════════════════════════════
+
+_MARKER_STOP = {"api", "apis", "model", "models", "the", "and", "for", "with", "from", "this", "that",
+                "openai", "together"}  # 제공자 이름은 별도로 vendor로 확인
+
+
+def chapter_label(title: str, vendor: str = "", max_len: int = 26) -> str:
+    """항목 제목 → 챕터 칩에 쓸 짧은 라벨 (예: 'gpt-5.5-cyber-preview 종료')."""
+    t = sanitize_typos(str(title or "")).strip()
+    v = str(vendor or "").strip()
+    if v and t.lower().startswith(v.lower()):
+        rest = t[len(v):].lstrip(" :·—-—").strip()
+        if rest:
+            t = rest
+    t = re.sub(r"\(retirement\)", "", t)
+    t = re.sub(r",?\s*\d{4}-\d{2}-\d{2}\s*", " ", t)
+    t = re.sub(r"\s*,\s*(종료|셧다운|은퇴)\s*$", r" \1", t)
+    t = re.sub(r"\s*모델\s*(종료|셧다운|은퇴)\s*$", r" \1", t)
+    t = re.sub(r"\s+", " ", t).strip(" ,·—-—")
+    if len(t) > max_len:
+        cut = t[: max_len - 1]
+        for sep in (" ", "·", ","):
+            idx = cut.rfind(sep)
+            if idx >= max_len // 2:
+                cut = cut[:idx]
+                break
+        t = cut.rstrip(" ,·—-—") + "…"
+    return t or str(title or "").strip()[:max_len] or "항목"
+
+
+def _item_markers(item: dict) -> list[str]:
+    """항목의 대본 등장 여부를 확인할 표지 토큰(모델 ID·라틴 단어·벤더 이름)."""
+    toks: list[str] = []
+    for m in (item.get("affected") or item.get("models") or []):
+        s = str(m).strip().lower()
+        if len(s) >= 3 and " " not in s:
+            toks.append(s)
+    for key in ("title_ko", "title", "original_title"):
+        for w in re.findall(r"[A-Za-z][A-Za-z0-9._\-]{2,}", sanitize_typos(str(item.get(key) or ""))):
+            toks.append(w.lower())
+    for s in (item.get("summary_kr_3lines") or item.get("summary") or []):
+        for w in re.findall(r"[A-Za-z][A-Za-z0-9._\-]{3,}", str(s)):
+            toks.append(w.lower())
+    out: list[str] = []
+    for t in toks:
+        if len(t) >= 3 and t not in _MARKER_STOP and t not in out:
+            out.append(t)
+    v = str(item.get("vendor") or "").strip().lower()
+    if v and v not in out:
+        out.append(v)
+    return out
+
+
+def plan_chapter_blocks(turns: list[dict], items: list[dict]) -> list[dict] | None:
+    """대본 turns를 항목 블록으로 나눈다(인트로 2턴 → 변경 항목 × pc → 전환+신규 × pl → 아웃트로).
+
+    build_script_outline 과 같은 턴 배분을 쓰며, 생성된 대본이 그 구조와 맞고 각 블록에 그 항목의
+    표지 토큰이 실제로 등장하는지 확인한다. 조금이라도 어긋나면 None(그날은 챕터 생략).
+    반환 블록: {kind: intro|item|outro, item, item_index(1-based), turn_start, turn_end}
+    """
+    if not turns or not items:
+        return None
+    change = [(i + 1, r) for i, r in enumerate(items) if str(r.get("severity") or "").lower() != "launch"]
+    launch = [(i + 1, r) for i, r in enumerate(items) if str(r.get("severity") or "").lower() == "launch"]
+    pc, pl = _plan_turns(len(change), len(launch))
+    need = 2 + len(change) * pc + ((1 + len(launch) * pl) if launch else 0)
+    n = len(turns)
+    if n < need + 1:  # 최소한 아웃트로 한 턴은 있어야 한다
+        return None
+    blocks: list[dict] = [{"kind": "intro", "item": None, "item_index": None, "turn_start": 0, "turn_end": 2}]
+    i = 2
+    for idx, r in change:
+        blocks.append({"kind": "item", "item": r, "item_index": idx, "turn_start": i, "turn_end": i + pc})
+        i += pc
+    if launch:
+        trans_start = i
+        i += 1
+        for j, (idx, r) in enumerate(launch):
+            start = trans_start if j == 0 else i
+            end = (trans_start + 1 + pl) if j == 0 else i + pl
+            blocks.append({"kind": "item", "item": r, "item_index": idx, "turn_start": start, "turn_end": end})
+            i = end
+    blocks.append({"kind": "outro", "item": None, "item_index": None, "turn_start": i, "turn_end": n})
+    # 정합성 검증: 각 항목 블록에 그 항목의 표지 토큰이 등장해야 한다
+    for b in blocks:
+        if b["kind"] != "item":
+            continue
+        seg = " ".join(str(turns[k].get("text") or "") for k in range(b["turn_start"], b["turn_end"])).lower()
+        markers = _item_markers(b["item"])
+        if not markers or not any(m in seg for m in markers):
+            return None
+    return blocks
+
+
 def build_script_payload(items: list[dict], date_iso: str, weekday_ko: str) -> str:
     """generate_daily_audio용 payload(기본 payload + outline)."""
     payload = build_script_user_payload(items, date_iso, weekday_ko)
@@ -600,6 +696,99 @@ def synthesize_script_audio(turns: list[dict], api_key: str, models: list[str] |
             "chunks": len(chunks), "models": models_used}
 
 
+class ChapterSynthesisError(RuntimeError):
+    """항목 블록별 TTS 합성이 실패했을 때(→ 기존 조각 합성으로 폴백)."""
+
+
+PCM_RATE = 24000
+PCM_BYTES_PER_SEC = PCM_RATE * 2  # mono 16-bit LE
+
+
+def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: str,
+                               models: list[str] | None = None, timeout: int = 300,
+                               log=print) -> dict:
+    """항목 블록별로 TTS를 따로 합성하고, 실제 PCM 길이 + 무음 간격으로 챕터 시작 시각을 계산한다.
+
+    챕터 시각은 추정 비율이 아니라 그 블록의 실제 합성 오디오 길이에서 나온다.
+    블록 하나라도 합성에 실패하면 ChapterSynthesisError → 호출자가 기존 조각 합성으로 폴백(챕터 없음).
+    """
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None or not blocks:
+        raise ChapterSynthesisError("ffmpeg 없음 또는 블록 없음")
+    model_list = [m for m in ([TTS_MODEL] if TTS_MODEL else []) + (models or DEFAULT_TTS_MODELS) if m]
+    # 중복 모델 제거(순서 유지)
+    seen: set[str] = set()
+    model_list = [m for m in model_list if not (m in seen or seen.add(m))]
+    log(f"  TTS 챕터별 합성: {len(blocks)}블록 · models={','.join(model_list)}")
+    results: list[dict] = []
+    for bi, b in enumerate(blocks, 1):
+        seg = turns[b["turn_start"]:b["turn_end"]]
+        got = None
+        last_err: Exception | None = None
+        for attempt in (1, 2):
+            try:
+                got = synthesize_turns(seg, api_key, models=model_list, timeout=timeout, log=log)
+                break
+            except Exception as e:  # noqa: BLE001 — 블록 실패 → 1회 재시도, 그래도 실패하면 폴백
+                last_err = e
+                log(f"  ! TTS 블록 {bi}/{len(blocks)} 실패(시도 {attempt}/2): {e}")
+                if attempt == 1:
+                    time.sleep(1.5)
+        if got is None:
+            raise ChapterSynthesisError(f"TTS 블록 {bi}/{len(blocks)} 합성 실패: {last_err}")
+        pcm = _decode_to_pcm(got["audio"], got["mime"], bool(got.get("mp3_direct")), ffmpeg)
+        sec = len(pcm) / float(PCM_BYTES_PER_SEC)
+        results.append({"block": b, "pcm": pcm, "sec": sec, "model": got["model"],
+                        "fallback": got["model"] != model_list[0],
+                        "chars": sum(len(t.get("text") or "") for t in seg)})
+        log(f"  TTS 블록 {bi}/{len(blocks)}: {b['kind']} · "
+            f"{chapter_label(b['item'].get('title_ko') or b['item'].get('title'), b['item'].get('vendor', '')) if b['item'] else b['kind']} · "
+            f"{sec:.2f}s · model={got['model']} · {results[-1]['chars']}자")
+    gap = b"\x00\x00" * int(PCM_RATE * TTS_CHUNK_GAP_SEC)
+    starts: list[float] = []
+    cur = 0.0
+    for idx, r in enumerate(results):
+        if idx > 0:
+            cur += TTS_CHUNK_GAP_SEC
+        starts.append(round(cur, 2))
+        cur += r["sec"]
+    pcm_all = gap.join(r["pcm"] for r in results)
+    wav = _wav_bytes_from_raw(pcm_all, rate=PCM_RATE, channels=1)
+    total_sec = round(len(pcm_all) / float(PCM_BYTES_PER_SEC), 2)
+    chapters: list[dict] = []
+    diag_blocks: list[dict] = []
+    for idx, r in enumerate(results):
+        b = r["block"]
+        item = b.get("item")
+        if b["kind"] == "intro":
+            label = "오프닝"
+        elif b["kind"] == "outro":
+            label = "마무리"
+        else:
+            label = chapter_label(item.get("title_ko") or item.get("title"), item.get("vendor", ""))
+        chapters.append({
+            "kind": b["kind"],
+            "item_id": (str(item.get("id") or "") or None) if item else None,
+            "item_index": b.get("item_index"),
+            "label": label,
+            "start_sec": starts[idx],
+            "turn_start": b["turn_start"],
+            "turn_end": b["turn_end"],
+        })
+        diag_blocks.append({"kind": b["kind"], "label": label, "model": r["model"],
+                            "fallback": bool(r["fallback"]), "chars": r["chars"],
+                            "sec": round(r["sec"], 2), "start_sec": starts[idx]})
+    models_used: list[str] = []
+    for r in results:
+        if r["model"] not in models_used:
+            models_used.append(r["model"])
+    log(f"  TTS 챕터 합침: {len(results)}블록 · {total_sec}s · models={','.join(models_used)}")
+    return {"audio": wav, "mime": "audio/wav", "model": ",".join(models_used), "mp3_direct": False,
+            "chunks": len(results), "models": models_used, "chapters": chapters, "total_sec": total_sec,
+            "diagnostics": {"chapter_mode": "per-block", "chapter_fallback": False,
+                            "models_requested": model_list, "blocks": diag_blocks}}
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # 오디오 인코딩 · 길이 측정
 # ═══════════════════════════════════════════════════════════════════════
@@ -725,7 +914,7 @@ def update_audio_index(docs: Path, new_entries: dict[str, dict] | None = None) -
         except Exception:
             wd = ""
         title = old.get("title") or data_audio.get("title") or f"{day} ({wd}) 5분 브리핑"
-        episodes.append({
+        ep = {
             "date": day,
             "title": title,
             "audio": f"audio/{day}.mp3",
@@ -734,7 +923,11 @@ def update_audio_index(docs: Path, new_entries: dict[str, dict] | None = None) -
             "size_bytes": mp3.stat().st_size,
             "items_count": items_count,
             "engine": data_audio.get("engine") or old.get("engine") or "gemini-tts",
-        })
+        }
+        chapters = data_audio.get("chapters") or old.get("chapters")
+        if chapters:
+            ep["chapters"] = chapters
+        episodes.append(ep)
     episodes.sort(key=lambda e: e["date"], reverse=True)
     index = {
         "site": PODCAST_NAME,
@@ -802,8 +995,22 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     transcript = script_to_text(turns)
     log(f"  대본 생성: {len(turns)}턴 · {len(transcript)}자 · model={script_model}")
 
-    # B) TTS 합성(조각 분할 → 이어 붙이기) → MP3
-    synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
+    # B) TTS 합성 — 항목 블록별 합성으로 실제 챕터 시각을 얻고, 실패하면 기존 조각 합성으로 폴백(챕터 없음)
+    blocks = plan_chapter_blocks(turns, selected)
+    synth: dict
+    if blocks:
+        try:
+            synth = synthesize_chaptered_audio(turns, blocks, api_key, models=tts_models, log=log)
+        except ChapterSynthesisError as e:
+            log(f"  ! 챕터별 TTS 실패 → 기존 조각 합성으로 폴백(챕터 생략): {e}")
+            synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
+            synth["diagnostics"] = {"chapter_mode": "chunk_fallback", "chapter_fallback": True,
+                                    "fallback_reason": str(e)[:200], "models_requested": list(tts_models or DEFAULT_TTS_MODELS)}
+    else:
+        log("  챕터: 대본 구조가 항목 블록과 맞지 않아 챕터 생략(기존 조각 합성)")
+        synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
+        synth["diagnostics"] = {"chapter_mode": "no_chapters", "chapter_fallback": False,
+                                "fallback_reason": "script_structure_mismatch"}
     mp3_path = audio_dir / f"{day}.mp3"
     tmp_mp3 = audio_dir / f".{day}.tmp.mp3"
     encode_to_mp3(synth["audio"], synth["mime"], tmp_mp3, mp3_direct=synth["mp3_direct"])
@@ -828,6 +1035,10 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
         "hosts": list(HOSTS),
         "title": f"{day} ({weekday_ko}) 5분 브리핑",
     }
+    if synth.get("chapters"):
+        audio_meta["chapters"] = synth["chapters"]
+    if synth.get("diagnostics"):
+        audio_meta["diagnostics"] = synth["diagnostics"]
     update_audio_index(docs, {day: audio_meta})
     log(f"  오디오 저장: audio/{day}.mp3 ({mp3_path.stat().st_size:,} B, {duration}s) · "
         f"engine={engine}")

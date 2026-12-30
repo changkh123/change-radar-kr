@@ -411,6 +411,64 @@ details.d-more[open] summary::after { content: '−'; }
   opacity: 0; pointer-events: none; transition: opacity 160ms ease-out; z-index: 99; text-align: center;
 }
 .toast.on { opacity: 1; }
+
+/* ── 내 스택 맞춤 ── */
+.stackbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 2px; min-width: 0; }
+.chipbtn {
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--fill); color: var(--key);
+  font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+.chipbtn[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+.chipbtn.ghost { background: transparent; color: var(--quiet); border: 1px solid var(--rule); }
+.chipbtn:disabled { opacity: .5; cursor: default; }
+.chipbtn:active { transform: scale(.97); }
+.stack-hint { margin: 0; padding: 0 4px; font-size: 12.5px; color: var(--faint); line-height: 1.45; }
+.badge-stack { background: rgb(31 91 58 / .14); color: var(--key); }
+@media (prefers-color-scheme: dark) { .badge-stack { background: rgb(143 220 164 / .16); } }
+.stack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+.stack-opt {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 12px;
+  background: var(--fill); font-size: 13.5px; font-weight: 600; cursor: pointer; min-width: 0;
+}
+.stack-opt input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: var(--key); }
+#stack-keywords {
+  min-height: 46px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--fill);
+  color: var(--text); font: inherit; font-size: 15px; outline: none; width: 100%; min-width: 0;
+  appearance: none; -webkit-appearance: none;
+}
+#stack-keywords:focus { border-color: var(--key); }
+
+/* ── 마이그레이션 키트 ── */
+.mig { display: flex; flex-direction: column; gap: 8px; }
+.mig-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mig-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mig-tag { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--fill); color: var(--quiet); }
+.mig-tag.before { color: var(--red); background: rgb(180 35 24 / .1); }
+.mig-tag.after { color: var(--key); background: rgb(31 91 58 / .12); }
+.mig-copy { min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--key); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.mig-copy:active { transform: scale(.96); }
+.mig-code {
+  margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--fill); color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.5;
+  overflow-x: auto; white-space: pre; max-width: 100%;
+}
+.mig-note { margin: 0; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+.mig-doc { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--key); text-decoration: none; }
+
+/* ── 챕터 점프 · 대본 하이라이트 ── */
+.chapters { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; min-width: 0; -webkit-overflow-scrolling: touch; }
+.chap {
+  flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--hero-chip); color: var(--hero-text);
+  font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  appearance: none; -webkit-appearance: none; transition: transform 120ms ease-out, background-color 120ms ease-out;
+}
+.chap .ct { opacity: .7; font-variant-numeric: tabular-nums; }
+.chap[aria-current="true"] { background: var(--hero-cta); color: var(--hero-cta-text); }
+.chap[aria-current="true"] .ct { opacity: .9; }
+.chap:active { transform: scale(.96); }
+.line.now { outline: 2px solid var(--key); outline-offset: -2px; box-shadow: inset 4px 0 0 var(--key); }
+.line.now .who { background: var(--key); color: var(--on-key); }
 </style>
 </head>
 <body>
@@ -439,10 +497,12 @@ details.d-more[open] summary::after { content: '−'; }
           <button id="script-btn" class="pill" type="button">대본 보기</button>
         </div>
       </div>
+      <div id="chapters" class="chapters" role="group" aria-label="항목별 이동" hidden></div>
     </div>
     <p class="hero-err" id="audio-err" hidden></p>
     <div class="hero-tools">
       <button id="checklist-btn" class="hero-btn" type="button" disabled>✅ 변경·종료 체크리스트</button>
+      <button id="stack-btn" class="hero-btn" type="button">🎯 내 스택</button>
     </div>
     <p class="hero-proof" id="hero-proof">불러오는 중…</p>
   </header>
@@ -487,6 +547,14 @@ details.d-more[open] summary::after { content: '−'; }
   <div id="checklist-body" class="sheet-body"></div>
 </dialog>
 
+<dialog id="stack-dialog" class="sheet" aria-label="내 스택 설정">
+  <div class="sheet-head">
+    <span>내 스택 설정</span>
+    <button class="sheet-close" type="button" data-close="stack-dialog" aria-label="닫기">✕</button>
+  </div>
+  <div id="stack-body" class="sheet-body"></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <audio id="audio" preload="none"></audio>
@@ -514,7 +582,13 @@ details.d-more[open] summary::after { content: '−'; }
     speedIdx: 0,
     scrubbing: false,
     bookmarks: readLS(LS_BM),
-    links: readLS(LS_LINKS)
+    links: readLS(LS_LINKS),
+    stack: readStack(),
+    stackOnly: false,
+    chapters: null,
+    activeChapter: -1,
+    scriptLines: null,
+    scriptDate: null
   };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -798,6 +872,352 @@ details.d-more[open] summary::after { content: '−'; }
     document.body.classList.add("sheet-open");
   }
 
+  /* ── 내 스택 맞춤 ── */
+  var LS_STACK = "poe:stack";
+  var STACK_CATALOG = [
+    { key: "openai", label: "OpenAI" },
+    { key: "anthropic", label: "Anthropic" },
+    { key: "google", label: "Google / Gemini" },
+    { key: "together", label: "Together AI" },
+    { key: "deepseek", label: "DeepSeek" },
+    { key: "xai", label: "xAI" },
+    { key: "zhipu", label: "Z.ai (GLM)" },
+    { key: "meta", label: "Meta (Llama)" },
+    { key: "mistral", label: "Mistral" },
+    { key: "qwen", label: "Qwen" },
+    { key: "nvidia", label: "NVIDIA" },
+    { key: "openrouter", label: "OpenRouter" },
+    { key: "vercel", label: "Vercel AI SDK" },
+    { key: "cursor", label: "Cursor" },
+    { key: "mcp", label: "MCP" },
+    { key: "github", label: "GitHub" },
+    { key: "cohere", label: "Cohere" }
+  ];
+  var PROVIDER_PATTERNS = {
+    openai: /\bopenai\b|\bgpt-[a-z0-9]|developers\.openai\.com|\bo[1-9]\b/i,
+    anthropic: /anthropic|claude/i,
+    google: /gemini|generativelanguage|\bgoogle\b/i,
+    together: /together\s*ai|together-changelog|docs\.together\.ai/i,
+    deepseek: /deepseek/i,
+    xai: /\bxai\b|\bgrok\b/i,
+    zhipu: /\bglm[\s.-]?\d|zai-org|\bz\.ai\b/i,
+    meta: /\bllama\b|meta-llama/i,
+    mistral: /mistral|codestral/i,
+    qwen: /\bqwen/i,
+    nvidia: /nvidia|nemotron/i,
+    openrouter: /openrouter/i,
+    vercel: /vercel/i,
+    cursor: /\bcursor\b/i,
+    mcp: /\bmcp\b|model\s+context\s+protocol/i,
+    github: /\bgithub\b/i,
+    cohere: /\bcohere\b/i
+  };
+  function readStack() {
+    try {
+      var raw = localStorage.getItem(LS_STACK);
+      var v = raw ? JSON.parse(raw) : null;
+      if (!v || typeof v !== "object") return { providers: [], keywords: [] };
+      return {
+        providers: Array.isArray(v.providers) ? v.providers.map(String) : [],
+        keywords: Array.isArray(v.keywords) ? v.keywords.map(String).filter(function (k) { return k; }) : []
+      };
+    } catch (e) { return { providers: [], keywords: [] }; }
+  }
+  function writeStack(st) {
+    try { localStorage.setItem(LS_STACK, JSON.stringify(st)); } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+  function hasStack(s) {
+    s = s || S.stack;
+    return !!(s && ((s.providers && s.providers.length) || (s.keywords && s.keywords.length)));
+  }
+  function detectProviders(item) {
+    if (item && Array.isArray(item.providers) && item.providers.length) return item.providers.map(String);
+    if (!item) return [];
+    var parts = [item.vendor, item.source, item.source_id, item.title, item.original_title, item.url,
+      item.replacement, item.why_it_matters, item.action];
+    if (Array.isArray(item.summary)) parts = parts.concat(item.summary);
+    if (Array.isArray(item.models)) parts = parts.concat(item.models);
+    if (Array.isArray(item.replacements)) parts = parts.concat(item.replacements);
+    var hay = parts.filter(function (x) { return typeof x === "string" && x; }).join(" ");
+    var out = [];
+    STACK_CATALOG.forEach(function (p) {
+      if (PROVIDER_PATTERNS[p.key] && PROVIDER_PATTERNS[p.key].test(hay)) out.push(p.key);
+    });
+    return out;
+  }
+  function matchesStack(item, s) {
+    s = s || S.stack;
+    if (!hasStack(s)) return false;
+    var provs = detectProviders(item);
+    for (var i = 0; i < (s.providers || []).length; i++) {
+      if (provs.indexOf(s.providers[i]) >= 0) return true;
+    }
+    if (!s.keywords || !s.keywords.length) return false;
+    var hay = [item.title, item.original_title, (item.summary || []).join(" "), item.why_it_matters, item.action,
+      (item.models || []).join(" "), (item.replacements || []).join(" "), item.replacement, item.source, item.vendor, item.url]
+      .filter(function (x) { return typeof x === "string" && x; }).join(" ").toLowerCase();
+    for (var j = 0; j < s.keywords.length; j++) {
+      var k = String(s.keywords[j] || "").trim().toLowerCase();
+      if (k && hay.indexOf(k) >= 0) return true;
+    }
+    return false;
+  }
+  function providerLabel(key) {
+    for (var i = 0; i < STACK_CATALOG.length; i++) if (STACK_CATALOG[i].key === key) return STACK_CATALOG[i].label;
+    return key;
+  }
+  function stackProviderOptions() {
+    var keys = STACK_CATALOG.map(function (p) { return p.key; });
+    function addFrom(day) {
+      if (!day || !Array.isArray(day.items)) return;
+      day.items.forEach(function (it) {
+        detectProviders(it).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+      });
+    }
+    Object.keys(S.days).forEach(function (d) { addFrom(S.days[d]); });
+    (S.stack.providers || []).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    return keys;
+  }
+  function collectCheckedProviders() {
+    var out = [];
+    $all("#stack-body input[type=checkbox]").forEach(function (cb) { if (cb.checked) out.push(cb.value); });
+    return out;
+  }
+  function renderStackDialog() {
+    var body = $("#stack-body");
+    if (!body) return;
+    body.replaceChildren();
+    body.append(el("p", { class: "stack-hint", text: "쓰는 제공자를 체크하거나 모델·키워드를 직접 추가하면, 해당 항목에 ‘내 스택’ 배지가 붙고 ‘내 스택만’ 필터로 모아 볼 수 있어요. 설정은 이 기기에만 저장돼요." }));
+    var grid = el("div", { class: "stack-grid" });
+    stackProviderOptions().forEach(function (key) {
+      var id = "stack-p-" + key;
+      var cb = el("input", { type: "checkbox", id: id, value: key });
+      cb.checked = (S.stack.providers || []).indexOf(key) >= 0;
+      grid.append(el("label", { class: "stack-opt", for: id }, cb, el("span", { text: providerLabel(key) })));
+    });
+    body.append(el("div", { class: "d-block" }, el("span", { class: "d-label", text: "제공자" }), grid));
+    var kw = el("input", { id: "stack-keywords", type: "text", autocomplete: "off", placeholder: "예: gpt-realtime, claude-opus-5-6, DeepSeek" });
+    kw.value = (S.stack.keywords || []).join(", ");
+    body.append(el("div", { class: "d-block" }, el("span", { class: "d-label", text: "모델·키워드 직접 추가 (쉼표로 구분)" }), kw));
+    body.append(el("div", { class: "d-actions" },
+      el("button", { class: "d-btn", type: "button", onclick: function () {
+        var provs = collectCheckedProviders();
+        var kws = String(kw.value || "").split(",").map(function (x) { return x.trim(); }).filter(function (x) { return !!x; });
+        var uniq = [];
+        kws.forEach(function (k) { if (uniq.indexOf(k) < 0) uniq.push(k); });
+        S.stack = { providers: provs, keywords: uniq };
+        writeStack(S.stack);
+        if (!hasStack(S.stack)) S.stackOnly = false;
+        var dlg = $("#stack-dialog");
+        if (dlg && dlg.open) dlg.close();
+        renderHero(); renderView();
+        showToast(hasStack(S.stack) ? "내 스택을 저장했어요" : "내 스택 설정을 비웠어요");
+      } }, "저장"),
+      el("button", { class: "d-btn ghost", type: "button", onclick: function () {
+        S.stack = { providers: [], keywords: [] };
+        writeStack(S.stack);
+        S.stackOnly = false;
+        renderStackDialog(); renderHero(); renderView();
+        showToast("내 스택 설정을 비웠어요");
+      } }, "비우기")));
+  }
+  function openStack() {
+    var dlg = $("#stack-dialog");
+    if (!dlg) return;
+    renderStackDialog();
+    if (!dlg.open) dlg.showModal();
+    document.body.classList.add("sheet-open");
+  }
+
+  /* ── 마이그레이션 키트 · 캘린더(.ics) ── */
+  function icsEscape(s) {
+    return String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  }
+  function icsFold(line) {
+    var out = "", cur = "", bytes = 0;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      var b = encodeURIComponent(ch).replace(/%[0-9A-F]{2}/g, "x").length; // UTF-8 바이트 수
+      if (bytes + b > 73) { out += cur + "\r\n "; cur = ""; bytes = 1; }
+      cur += ch; bytes += b;
+    }
+    return out + cur;
+  }
+  function icsPad(n) { return (n < 10 ? "0" : "") + n; }
+  function icsDateStr(ymd) {
+    var p = String(ymd || "").split("-");
+    return p[0] + icsPad(Number(p[1])) + icsPad(Number(p[2]));
+  }
+  function icsNextDay(ymd) {
+    var p = String(ymd || "").split("-");
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + 1));
+    return d.getUTCFullYear() + icsPad(d.getUTCMonth() + 1) + icsPad(d.getUTCDate());
+  }
+  function icsAlarmUTC(ymd, daysBefore) {
+    var p = String(ymd || "").split("-");
+    var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) - daysBefore));
+    // KST 09:00 = UTC 00:00
+    return d.getUTCFullYear() + icsPad(d.getUTCMonth() + 1) + icsPad(d.getUTCDate()) + "T000000Z";
+  }
+  function icsSummary(item) {
+    var models = (item.models || []).filter(function (m) { return typeof m === "string" && m.trim(); });
+    var core = "";
+    if (models.length === 1 && /^[A-Za-z0-9._\/-]+$/.test(models[0].trim()) && /[a-z]/.test(models[0])) {
+      core = models[0].trim() + " 종료";
+    } else {
+      var t = String(item.title || "").replace(/^[^:]{1,30}:\s*/, "");
+      t = t.replace(/,\s*\d{4}-\d{2}-\d{2}\s*/g, " ").replace(/\d{4}-\d{2}-\d{2}\s*/g, " ");
+      t = t.replace(/\s*,\s*(종료|셧다운)/g, " $1").replace(/\s*모델\s*(종료|셧다운)/, " $1").replace(/\s+/g, " ").trim().replace(/[,\s]+$/, "");
+      if (!/(종료|셧다운)/.test(t)) t += " 종료";
+      core = t;
+    }
+    return "[팟캐스트 오이지] " + core;
+  }
+  function buildIcs(item, nowDate) {
+    if (!item || !item.deadline) return "";
+    var now = nowDate || new Date();
+    var stamp = now.getUTCFullYear() + icsPad(now.getUTCMonth() + 1) + icsPad(now.getUTCDate()) + "T" +
+      icsPad(now.getUTCHours()) + icsPad(now.getUTCMinutes()) + icsPad(now.getUTCSeconds()) + "Z";
+    var summary = icsSummary(item);
+    var repl = (item.replacements && item.replacements.length) ? item.replacements.join(", ") : (item.replacement || "");
+    var descParts = ["종료일: " + item.deadline];
+    if (repl) descParts.push("권장 대체: " + repl);
+    if (item.url) descParts.push("원문: " + item.url);
+    descParts.push("팟캐스트 오이지 · 체인지레이더 KR");
+    var desc = descParts.join("\n");
+    var lines = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Podcast Oh Easy//Change Radar KR//KO",
+      "CALSCALE:GREGORIAN",
+      "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      "UID:poe-" + (item.date || "") + "-" + (item.id || "item") + "@change-radar-kr",
+      "DTSTAMP:" + stamp,
+      "DTSTART;VALUE=DATE:" + icsDateStr(item.deadline),
+      "DTEND;VALUE=DATE:" + icsNextDay(item.deadline),
+      "SUMMARY:" + icsEscape(summary),
+      "DESCRIPTION:" + icsEscape(desc)
+    ];
+    if (item.url) lines.push("URL:" + item.url);
+    [7, 1].forEach(function (d) {
+      lines.push("BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER;VALUE=DATE-TIME:" + icsAlarmUTC(item.deadline, d),
+        "DESCRIPTION:" + icsEscape(summary + " (D-" + d + ")"), "END:VALARM");
+    });
+    lines.push("END:VEVENT", "END:VCALENDAR");
+    return lines.map(icsFold).join("\r\n") + "\r\n";
+  }
+  function downloadIcs(item) {
+    var ics = buildIcs(item);
+    if (!ics) { showToast("종료일이 있는 항목만 캘린더에 담을 수 있어요."); return; }
+    var name = "podcast-oh-easy-" + item.deadline + ".ics";
+    try {
+      var blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name; a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        if (a.parentNode) a.parentNode.removeChild(a);
+      }, 1500);
+      showToast("캘린더 파일(.ics)을 내려받았어요");
+    } catch (e) { showToast("캘린더 파일을 만들지 못했어요."); }
+  }
+
+  /* ── 챕터 점프 · 대본 하이라이트 ── */
+  function currentChapters() {
+    var info = S.audioInfo;
+    return (info && Array.isArray(info.chapters) && info.chapters.length) ? info.chapters : null;
+  }
+  function chapterIndexAt(chapters, t) {
+    var idx = 0;
+    for (var i = 0; i < chapters.length; i++) if (t >= Number(chapters[i].start_sec || 0)) idx = i;
+    return idx;
+  }
+  function renderChapters() {
+    var box = $("#chapters");
+    if (!box) return;
+    box.replaceChildren();
+    var chapters = currentChapters();
+    S.activeChapter = -1;
+    if (!chapters) { box.hidden = true; return; }
+    chapters.forEach(function (c, i) {
+      var b = el("button", { class: "chap", type: "button", "data-chap": String(i), onclick: function () {
+        var t = Number(c.start_sec || 0);
+        try { audioEl.currentTime = t; } catch (e) {}
+        playAudio();
+        updateChapterUI(t);
+      } }, el("span", { class: "ct", text: fmtTime(c.start_sec) }), c.label || (c.kind === "intro" ? "오프닝" : c.kind === "outro" ? "마무리" : "항목"));
+      box.append(b);
+    });
+    box.hidden = false;
+    updateChapterUI(audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0);
+  }
+  function updateChapterUI(t) {
+    var chapters = currentChapters();
+    var box = $("#chapters");
+    if (!chapters || !box || box.hidden) return;
+    var idx = chapterIndexAt(chapters, Number(t) || 0);
+    if (idx === S.activeChapter) return;
+    S.activeChapter = idx;
+    $all("button.chap", box).forEach(function (b, i) {
+      if (i === idx) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    });
+  }
+  function chapterForLine(chapters, lineIdx) {
+    for (var i = 0; i < chapters.length; i++) {
+      var c = chapters[i];
+      if (typeof c.turn_start === "number" && typeof c.turn_end === "number" && lineIdx >= c.turn_start && lineIdx < c.turn_end) return i;
+    }
+    return -1;
+  }
+  function lineTimeInChapter(chapters, t, ci) {
+    var c = chapters[ci];
+    var start = Number(c.start_sec || 0);
+    var end = ci + 1 < chapters.length ? Number(chapters[ci + 1].start_sec || start) : Number(audioEl && isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : (S.audioInfo && S.audioInfo.duration_sec) || start);
+    if (end <= start) end = start + 1;
+    return { start: start, end: end, frac: Math.max(0, Math.min(0.999, (t - start) / (end - start))) };
+  }
+  function updateScriptHighlight() {
+    if (!S.scriptLines || !S.scriptLines.length) return;
+    var chapters = currentChapters();
+    if (!chapters) return;
+    var t = audioEl && isFinite(audioEl.currentTime) ? audioEl.currentTime : 0;
+    var ci = chapterIndexAt(chapters, t);
+    var c = chapters[ci];
+    var lt = lineTimeInChapter(chapters, t, ci);
+    var activeLine = -1;
+    var from = (typeof c.turn_start === "number") ? c.turn_start : 0;
+    var to = (typeof c.turn_end === "number") ? c.turn_end : S.scriptLines.length;
+    var totalChars = 0;
+    for (var i = from; i < to && i < S.scriptLines.length; i++) totalChars += S.scriptLines[i].len;
+    if (totalChars > 0) {
+      var acc = 0;
+      for (var j = from; j < to && j < S.scriptLines.length; j++) {
+        var frac = acc / totalChars;
+        var next = (acc + S.scriptLines[j].len) / totalChars;
+        if (lt.frac >= frac && lt.frac < next) { activeLine = j; break; }
+        acc += S.scriptLines[j].len;
+      }
+      if (activeLine < 0) activeLine = Math.min(to, S.scriptLines.length) - 1;
+    }
+    var changed = activeLine !== S.activeScriptLine;
+    S.activeScriptLine = activeLine;
+    S.scriptLines.forEach(function (ln, i) {
+      if (i === activeLine) ln.el.classList.add("now");
+      else ln.el.classList.remove("now");
+    });
+    if (changed && activeLine >= 0 && S.scriptLines[activeLine] && S.scriptLines[activeLine].el.scrollIntoView) {
+      var dlg = $("#script-dialog");
+      if (dlg && dlg.open) {
+        try { S.scriptLines[activeLine].el.scrollIntoView({ block: "nearest" }); } catch (e) {}
+      }
+    }
+  }
+
   /* ── Data loading ── */
   function getDay(date) {
     if (S.days[date]) return Promise.resolve(S.days[date]);
@@ -841,6 +1261,7 @@ details.d-more[open] summary::after { content: '−'; }
       }
       playerEl.hidden = false;
       ctaEl.disabled = false;
+      renderChapters();
       updateCta(!audioEl.paused && audioEl.currentTime > 0 && !audioEl.ended);
       if (!audioEl.duration || !isFinite(audioEl.duration)) {
         ptimeEl.textContent = "0:00 / " + fmtTime(info.duration_sec || 0);
@@ -852,6 +1273,9 @@ details.d-more[open] summary::after { content: '−'; }
       try { audioEl.load(); } catch (e) {}
       playerEl.hidden = true;
       ctaEl.disabled = true;
+      var chBox = $("#chapters");
+      if (chBox) { chBox.replaceChildren(); chBox.hidden = true; }
+      S.activeChapter = -1;
       updateCta(false);
     }
   }
@@ -889,6 +1313,9 @@ details.d-more[open] summary::after { content: '−'; }
         seekEl.style.setProperty("--p", pct + "%");
       }
       ptimeEl.textContent = fmtTime(audioEl.currentTime) + " / " + fmtTime(dur);
+      updateChapterUI(audioEl.currentTime);
+      var sd = $("#script-dialog");
+      if (sd && sd.open) updateScriptHighlight();
     });
     audioEl.addEventListener("error", function () {
       if (!audioEl.getAttribute("src")) return;
@@ -966,6 +1393,28 @@ details.d-more[open] summary::after { content: '−'; }
       el("span", { class: "daymeta", text: day.meta || "" })));
 
     var items = day.items || [];
+    var stackOn = hasStack(S.stack);
+    var matchedToday = items.filter(function (x) { return matchesStack(x); }).length;
+    view.append(el("div", { class: "stackbar" },
+      el("button", {
+        class: "chipbtn", type: "button", disabled: !stackOn,
+        "aria-pressed": (S.stackOnly && stackOn) ? "true" : "false",
+        onclick: function () { if (hasStack(S.stack)) { S.stackOnly = !S.stackOnly; renderView(); } }
+      }, "🎯 내 스택만" + (stackOn ? " " + matchedToday + "건" : "")),
+      el("button", { class: "chipbtn ghost", type: "button", onclick: function () { openStack(); } }, "내 스택 설정")));
+    if (!stackOn) {
+      view.append(el("p", { class: "stack-hint", text: "내 스택을 설정하면 쓰는 제공자·모델에 영향 있는 항목에 ‘내 스택’ 배지가 붙어요." }));
+    }
+    if (S.stackOnly && stackOn) {
+      items = items.filter(function (x) { return matchesStack(x); });
+      if (!items.length) {
+        view.append(el("div", { class: "empty" },
+          el("img", { src: "./assets/pickle-jar.png", alt: "" }),
+          el("p", { text: "내 스택에 해당하는 항목이 없어요. 스택 설정에서 제공자나 키워드를 추가해 보세요." }),
+          el("button", { class: "btn-key", type: "button", onclick: function () { openStack(); } }, "내 스택 설정")));
+        return;
+      }
+    }
     if (!items.length) {
       view.append(el("div", { class: "empty" },
         el("img", { src: "./assets/pickle-jar.png", alt: "" }),
@@ -983,11 +1432,13 @@ details.d-more[open] summary::after { content: '−'; }
     var meta = el("div", { class: "cmeta" });
     if (item.deadline) meta.append(el("span", { class: "dl", text: deadlineText(item) }));
     if (item.models && item.models.length) meta.append(el("span", { text: "모델 " + item.models.length + "개" }));
+    var stackHit = hasStack(S.stack) && matchesStack(item);
     var main = el("button", { class: "card-main", type: "button", onclick: function () { openDetail(item, day); } },
       el("div", { class: "crow" },
         el("span", { class: "badge", text: item.priority || "" }),
         el("span", { class: "cat", text: item.category || "" }),
-        el("span", { class: "src", text: item.source || "" })),
+        el("span", { class: "src", text: item.source || "" }),
+        stackHit ? el("span", { class: "badge badge-stack", text: "내 스택" }) : null),
       el("h3", { class: "ctitle", text: item.title || "" }),
       meta);
     var bm = el("button", {
@@ -1139,7 +1590,8 @@ details.d-more[open] summary::after { content: '−'; }
       el("span", { class: "badge", text: item.priority || "" }),
       el("span", { text: item.category || "" }),
       el("span", { text: "—" }),
-      el("span", { text: item.source || "" })));
+      el("span", { text: item.source || "" }),
+      (hasStack(S.stack) && matchesStack(item)) ? el("span", { class: "badge badge-stack", text: "🎯 내 스택" }) : null));
     body.append(el("h2", { class: "d-title", text: item.title || "" }));
     if (item.deadline) body.append(el("div", { class: "d-dl", text: deadlineText(item) }));
 
@@ -1171,13 +1623,31 @@ details.d-more[open] summary::after { content: '−'; }
         el("span", { class: "d-label", text: "원문 발췌" }),
         el("p", { class: "d-text", text: item.excerpt })));
     }
+    if (item.migration && (item.migration.before || item.migration.after)) {
+      var mig = el("div", { class: "mig" });
+      function migRow(tag, cls, code) {
+        if (!code) return null;
+        var copy = el("button", { class: "mig-copy", type: "button", onclick: function () {
+          copyPlain(code).then(function (ok) { showToast(ok ? tag + " 코드를 복사했어요" : "복사하지 못했어요."); });
+        } }, "복사");
+        return el("div", { class: "mig-row" },
+          el("div", { class: "mig-head" }, el("span", { class: "mig-tag " + cls, text: tag }), copy),
+          el("pre", { class: "mig-code", text: code }));
+      }
+      mig.append(migRow("Before", "before", item.migration.before));
+      mig.append(migRow("After", "after", item.migration.after));
+      if (item.migration.note) mig.append(el("p", { class: "mig-note", text: item.migration.note }));
+      if (item.url) mig.append(el("a", { class: "mig-doc", href: item.url, target: "_blank", rel: "noopener noreferrer" }, "공식 문서에서 자세히 보기 ↗"));
+      body.append(el("div", { class: "d-block" }, el("span", { class: "d-label", text: "마이그레이션 키트" }), mig));
+    }
 
     var bmBtn = el("button", {
       class: "d-btn ghost", type: "button", "data-bm": "1", "data-date": day.date, "data-id": item.id,
       "aria-pressed": "false", onclick: function () { toggleBookmark(day.date, item.id); }
     }, "저장하기");
     var srcLink = el("a", { class: "d-btn", href: item.url || "#", target: "_blank", rel: "noopener noreferrer" }, "원문 보기 ↗");
-    body.append(el("div", { class: "d-actions" }, srcLink, bmBtn));
+    var icsBtn = item.deadline ? el("button", { class: "d-btn ghost", type: "button", onclick: function () { downloadIcs(item); } }, "📅 캘린더에 추가 (.ics)") : null;
+    body.append(el("div", { class: "d-actions" }, srcLink, icsBtn, bmBtn));
 
     // 원본 자세히 보기
     var dl = el("dl", { class: "dl-grid" });
@@ -1243,6 +1713,8 @@ details.d-more[open] summary::after { content: '−'; }
     body.replaceChildren();
     var lines = String(text || "").split(/\r?\n/);
     var any = false;
+    S.scriptLines = [];
+    S.activeScriptLine = -1;
     lines.forEach(function (raw) {
       var line = raw.trim();
       if (!line) return;
@@ -1250,14 +1722,17 @@ details.d-more[open] summary::after { content: '−'; }
       if (m) {
         any = true;
         var who = m[1], says = cleanStage(m[2]);
-        body.append(el("div", { class: "line " + (who === "수진" ? "sj" : "mj") },
+        var row = el("div", { class: "line " + (who === "수진" ? "sj" : "mj") },
           el("span", { class: "who", text: who }),
-          el("p", { text: says })));
+          el("p", { text: says }));
+        S.scriptLines.push({ el: row, len: Math.max(1, says.length) });
+        body.append(row);
       } else {
         body.append(el("p", { class: "d-text", text: cleanStage(line) }));
       }
     });
     if (!any) body.append(el("p", { class: "hint", text: "대본을 표시할 수 없어요." }));
+    else updateScriptHighlight();
   }
   function openScript(date) {
     var dlg = $("#script-dialog");
@@ -1319,15 +1794,17 @@ details.d-more[open] summary::after { content: '−'; }
     });
     var chkBtn = $("#checklist-btn");
     if (chkBtn) chkBtn.addEventListener("click", function () { openChecklist(); });
+    var stkBtn = $("#stack-btn");
+    if (stkBtn) stkBtn.addEventListener("click", function () { openStack(); });
     $all("[data-close]").forEach(function (b) {
       b.addEventListener("click", function () { var d = document.getElementById(b.dataset.close); if (d && d.open) d.close(); });
     });
-    ["detail-dialog", "script-dialog", "checklist-dialog"].forEach(function (id) {
+    ["detail-dialog", "script-dialog", "checklist-dialog", "stack-dialog"].forEach(function (id) {
       var d = document.getElementById(id);
       if (!d) return;
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
       d.addEventListener("close", function () {
-        var anyOpen = ["detail-dialog", "script-dialog", "checklist-dialog"].some(function (x) {
+        var anyOpen = ["detail-dialog", "script-dialog", "checklist-dialog", "stack-dialog"].some(function (x) {
           var el2 = document.getElementById(x); return el2 && el2.open;
         });
         if (!anyOpen) document.body.classList.remove("sheet-open");

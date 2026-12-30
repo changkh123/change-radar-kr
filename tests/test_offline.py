@@ -478,4 +478,121 @@ with tempfile.TemporaryDirectory() as td:
     check("merge: merged records convert for audio payload", len(pay["items"]) == 7 and bool(pay["outline"]),
           len(pay["items"]))
 
+# ── 15) 내 스택(providers) · 마이그레이션 · 챕터 ────────────────────────────
+prov = ad.detect_providers({"vendor": "Together AI", "title": "Together AI: DeepSeek-V4.1-Flash 출시",
+                            "summary": ["GLM-5.3 가격 인하"]})
+check("providers: together+deepseek+zhipu", prov[:3] == ["together", "deepseek", "zhipu"], prov)
+prov2 = ad.detect_providers({"vendor": "Anthropic", "title": "Anthropic: Claude Opus 4.5 모델 종료",
+                             "models": ["claude-opus-4-5-20251101"]})
+check("providers: anthropic", prov2 == ["anthropic"], prov2)
+
+mig_raw = {"before": 'model: "gpt-realtime"', "after": 'model: "gpt-realtime-2.1"', "note": "2027-01-20 전까지"}
+raw_mig = dict(outs[0]); raw_mig["migration"] = mig_raw; raw_mig["severity"] = "breaking"
+m_mig = radar.apply_llm_output(cand, raw_mig, rules, TODAY)
+check("llm: migration parsed", m_mig.get("migration") == mig_raw, m_mig.get("migration"))
+raw_mig2 = dict(outs[0]); raw_mig2["migration"] = {"before": "", "after": "", "note": "x"}; raw_mig2["severity"] = "breaking"
+check("llm: empty migration => None", radar.apply_llm_output(cand, raw_mig2, rules, TODAY).get("migration") is None)
+raw_mig3 = dict(outs[0]); raw_mig3["migration"] = mig_raw; raw_mig3["severity"] = "launch"; raw_mig3["deadline"] = None
+check("llm: launch migration forced None", radar.apply_llm_output(cand_nondep, raw_mig3, rules, TODAY).get("migration") is None)
+
+rec_mig = ad.item_to_record(_mk_res("m1", "P1", "breaking", migration=mig_raw, affected=["gpt-realtime"]), "2026-12-30")
+check("archive record: migration + providers kept",
+      rec_mig.get("migration") == mig_raw and rec_mig.get("providers") == ["openai"],
+      (rec_mig.get("migration"), rec_mig.get("providers")))
+back_mig = radar.record_to_result(rec_mig)
+check("record_to_result: migration/providers carried",
+      back_mig.get("migration") == mig_raw and back_mig.get("providers") == ["openai"])
+
+check("chapter label: model 종료",
+      ag.chapter_label("OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료", "OpenAI") == "gpt-5.5-cyber-preview 종료",
+      ag.chapter_label("OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료", "OpenAI"))
+check("chapter label: 13종 종료",
+      ag.chapter_label("OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료", "OpenAI") == "구형 음성·실시간 모델 13종 종료",
+      ag.chapter_label("OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료", "OpenAI"))
+
+ch_items = [
+    _mk_res("c1", "P1", "breaking", title_ko="Together AI: 파인튜닝 리소스·세션 ID 포맷 변경",
+            affected=["model resource IDs"], vendor="Together AI"),
+    _mk_res("c2", "P1", "breaking", title_ko="OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료",
+            affected=["gpt-realtime"], vendor="OpenAI"),
+    _mk_res("c3", "P1", "breaking", title_ko="Anthropic: Claude Opus 4.5 모델, 2027-01-22 종료",
+            affected=["claude-opus-4-5-20251101"], vendor="Anthropic"),
+    _mk_res("c4", "P1", "breaking", title_ko="OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료",
+            affected=["gpt-5.5-cyber-preview"], vendor="OpenAI"),
+    _mk_res("l1", "P3", "launch", title_ko="Together AI: DeepSeek-V4.1-Flash 서버리스 출시",
+            affected=["deepseek-ai/DeepSeek-V4.1-Flash-1214"], vendor="Together AI"),
+    _mk_res("l2", "P3", "launch", title_ko="Together AI: DeepSeek-V4.1-Flash 스팟 출시 및 GLM-5.3 인하",
+            affected=["zai-org/GLM-5.3"], vendor="Together AI"),
+]
+_fake_texts = [
+    "좋은 아침이에요 팟캐스트 오이지입니다", "오늘 목차입니다",
+    "첫 번째 Together AI 파인튜닝 리소스 ID 소식", "ID 변경 설명", "영향", "할 일",
+    "OpenAI 구형 음성 모델 13종 종료", "gpt-realtime 설명", "영향", "할 일",
+    "Anthropic Claude Opus 4.5 종료", "claude-opus-4-5-20251101 설명", "영향", "할 일",
+    "gpt-5.5-cyber-preview 종료", "설명", "영향", "할 일",
+    "자, 이제 새로 나온 것도 볼게요", "Together AI DeepSeek-V4.1-Flash 서버리스 출시", "설명", "할 일",
+    "DeepSeek-V4.1-Flash 스팟과 GLM-5.3 인하", "설명", "할 일",
+    "오늘 정리", "내일 또 만나요 이상 팟캐스트 오이지였습니다",
+]
+fake_turns = [{"speaker": "수진" if i % 2 == 0 else "민재", "text": t} for i, t in enumerate(_fake_texts)]
+blocks = ag.plan_chapter_blocks(fake_turns, ch_items)
+check("chapter blocks: 27턴 → intro + 4 change + 2 launch + outro (8)", blocks is not None and len(blocks) == 8,
+      blocks and len(blocks))
+check("chapter blocks: launch1 includes transition turn",
+      blocks[5]["turn_start"] == 18 and blocks[5]["turn_end"] == 22 and blocks[5]["item_index"] == 5, blocks[5])
+check("chapter blocks: outro 2 turns",
+      blocks[-1]["kind"] == "outro" and blocks[-1]["turn_start"] == 25 and blocks[-1]["turn_end"] == 27, blocks[-1])
+blocks28 = ag.plan_chapter_blocks(fake_turns + [{"speaker": "민재", "text": "오늘도 화이팅"}], ch_items)
+check("chapter blocks: 28턴(outro 3)도 허용", blocks28 is not None and blocks28[-1]["turn_end"] == 28,
+      blocks28 and blocks28[-1])
+check("chapter blocks: too few turns => None", ag.plan_chapter_blocks(fake_turns[:20], ch_items) is None)
+bad_turns = [dict(t) for t in fake_turns]
+for _k in range(14, 18):
+    bad_turns[_k]["text"] = "아무 말"
+check("chapter blocks: missing item markers => None", ag.plan_chapter_blocks(bad_turns, ch_items) is None)
+
+
+def _pcm(sec):
+    return b"\x01\x00" * int(ag.PCM_RATE * sec)
+
+
+_ch_calls = []
+
+
+def fake_synth(seg, api_key, models=None, timeout=300, log=print):
+    _ch_calls.append(len(seg))
+    m = (models or ag.DEFAULT_TTS_MODELS)[0] if len(_ch_calls) != 2 else "gemini-3.8-flash-lite-tts"
+    return {"audio": b"WAV", "mime": "audio/wav", "model": m, "mp3_direct": False}
+
+
+def fake_dec(audio, mime, mp3d, ffmpeg):
+    return _pcm({1: 1.0, 2: 2.0, 3: 3.0, 4: 4.0, 5: 5.0, 6: 6.0, 7: 7.0, 8: 8.0}[len(_ch_calls)])
+
+
+with mock.patch.object(ag, "synthesize_turns", side_effect=fake_synth), \
+     mock.patch.object(ag, "_decode_to_pcm", side_effect=fake_dec), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    ch_synth = ag.synthesize_chaptered_audio(fake_turns, blocks, "k", log=lambda *a: None)
+exp_starts = [0.0, 1.15, 3.3, 6.45, 10.6, 15.75, 21.9, 29.05]
+check("chaptered tts: starts from real PCM lengths + 0.15s gaps",
+      [c["start_sec"] for c in ch_synth["chapters"]] == [round(x, 2) for x in exp_starts],
+      [c["start_sec"] for c in ch_synth["chapters"]])
+check("chaptered tts: 8 chapters, item id/turn ranges mapped, label",
+      len(ch_synth["chapters"]) == 8 and ch_synth["chapters"][1]["item_id"] == "c1"
+      and ch_synth["chapters"][1]["turn_start"] == 2 and ch_synth["chapters"][1]["label"] == "파인튜닝 리소스·세션 ID 포맷 변경"
+      and ch_synth["chapters"][-1]["kind"] == "outro", ch_synth["chapters"][1])
+check("chaptered tts: fallback flag recorded (block 2 flash-lite)",
+      ch_synth["diagnostics"]["blocks"][1]["fallback"] is True and ch_synth["diagnostics"]["blocks"][0]["fallback"] is False,
+      ch_synth["diagnostics"]["blocks"][:2])
+check("chaptered tts: mode per-block, chapter_fallback False",
+      ch_synth["diagnostics"]["chapter_mode"] == "per-block" and ch_synth["diagnostics"]["chapter_fallback"] is False)
+with mock.patch.object(ag, "synthesize_turns", side_effect=RuntimeError("HTTP 429")), \
+     mock.patch.object(ag.time, "sleep", lambda *a: None), \
+     mock.patch.object(ag.shutil, "which", return_value="/usr/bin/ffmpeg"):
+    try:
+        ag.synthesize_chaptered_audio(fake_turns, blocks, "k", log=lambda *a: None)
+        check("chaptered tts: failure raises ChapterSynthesisError", False)
+    except ag.ChapterSynthesisError:
+        check("chaptered tts: failure raises ChapterSynthesisError", True)
+
 print("\nALL TESTS PASSED")

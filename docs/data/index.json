@@ -1,6 +1,6 @@
 {
   "site": "팟캐스트 오이지 · Podcast Oh Easy",
-  "updated_at": "2026-12-30T11:25:50+09:00",
+  "updated_at": "2026-12-30T14:40:46+09:00",
   "latest": "2026-12-30",
   "digests": [
     {
@@ -17,17 +17,173 @@
       "audio": {
         "audio": "audio/2026-12-30.mp3",
         "script": "audio/2026-12-30.txt",
-        "duration_sec": 298.1,
-        "size_bytes": 1789104,
+        "duration_sec": 298.6,
+        "size_bytes": 1791984,
         "items_count": 6,
-        "engine": "gemini-tts:gemini-3.8-flash-lite-tts,gemini-3.8-flash-tts",
+        "engine": "gemini-tts:gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts",
         "script_engine": "gemini:gemini-3.5-flash-lite",
-        "tts_chunks": 2,
+        "tts_chunks": 8,
         "hosts": [
           "수진",
           "민재"
         ],
-        "title": "2026-12-30 (수) 5분 브리핑"
+        "title": "2026-12-30 (수) 5분 브리핑",
+        "chapters": [
+          {
+            "kind": "intro",
+            "item_id": null,
+            "item_index": null,
+            "label": "오프닝",
+            "start_sec": 0.0,
+            "turn_start": 0,
+            "turn_end": 2
+          },
+          {
+            "kind": "item",
+            "item_id": "6de9c8ccb9103f00",
+            "item_index": 1,
+            "label": "파인튜닝 리소스·세션 ID 포맷 변경 및…",
+            "start_sec": 19.77,
+            "turn_start": 2,
+            "turn_end": 6
+          },
+          {
+            "kind": "item",
+            "item_id": "bbbd140da6bfeaab",
+            "item_index": 2,
+            "label": "구형 음성·실시간 모델 13종 종료",
+            "start_sec": 63.73,
+            "turn_start": 6,
+            "turn_end": 10
+          },
+          {
+            "kind": "item",
+            "item_id": "feb91e312cd6a6db",
+            "item_index": 3,
+            "label": "Claude Opus 4.5 종료",
+            "start_sec": 115.24,
+            "turn_start": 10,
+            "turn_end": 14
+          },
+          {
+            "kind": "item",
+            "item_id": "084e6331512a898f",
+            "item_index": 4,
+            "label": "gpt-5.5-cyber-preview 종료",
+            "start_sec": 162.08,
+            "turn_start": 14,
+            "turn_end": 18
+          },
+          {
+            "kind": "item",
+            "item_id": "00463577706dcaa8",
+            "item_index": 5,
+            "label": "DeepSeek-V4.1-Flash 서버리스…",
+            "start_sec": 201.41,
+            "turn_start": 18,
+            "turn_end": 22
+          },
+          {
+            "kind": "item",
+            "item_id": "67c28c189411b872",
+            "item_index": 6,
+            "label": "DeepSeek-V4.1-Flash 스팟…",
+            "start_sec": 244.99,
+            "turn_start": 22,
+            "turn_end": 25
+          },
+          {
+            "kind": "outro",
+            "item_id": null,
+            "item_index": null,
+            "label": "마무리",
+            "start_sec": 283.23,
+            "turn_start": 25,
+            "turn_end": 27
+          }
+        ],
+        "diagnostics": {
+          "chapter_mode": "per-block",
+          "chapter_fallback": false,
+          "models_requested": [
+            "gemini-3.8-flash-tts",
+            "gemini-3.8-flash-lite-tts"
+          ],
+          "blocks": [
+            {
+              "kind": "intro",
+              "label": "오프닝",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 147,
+              "sec": 19.62,
+              "start_sec": 0.0
+            },
+            {
+              "kind": "item",
+              "label": "파인튜닝 리소스·세션 ID 포맷 변경 및…",
+              "model": "gemini-3.8-flash-lite-tts",
+              "fallback": true,
+              "chars": 348,
+              "sec": 43.81,
+              "start_sec": 19.77
+            },
+            {
+              "kind": "item",
+              "label": "구형 음성·실시간 모델 13종 종료",
+              "model": "gemini-3.8-flash-lite-tts",
+              "fallback": true,
+              "chars": 384,
+              "sec": 51.36,
+              "start_sec": 63.73
+            },
+            {
+              "kind": "item",
+              "label": "Claude Opus 4.5 종료",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 332,
+              "sec": 46.69,
+              "start_sec": 115.24
+            },
+            {
+              "kind": "item",
+              "label": "gpt-5.5-cyber-preview 종료",
+              "model": "gemini-3.8-flash-lite-tts",
+              "fallback": true,
+              "chars": 312,
+              "sec": 39.18,
+              "start_sec": 162.08
+            },
+            {
+              "kind": "item",
+              "label": "DeepSeek-V4.1-Flash 서버리스…",
+              "model": "gemini-3.8-flash-lite-tts",
+              "fallback": true,
+              "chars": 311,
+              "sec": 43.43,
+              "start_sec": 201.41
+            },
+            {
+              "kind": "item",
+              "label": "DeepSeek-V4.1-Flash 스팟…",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 267,
+              "sec": 38.09,
+              "start_sec": 244.99
+            },
+            {
+              "kind": "outro",
+              "label": "마무리",
+              "model": "gemini-3.8-flash-lite-tts",
+              "fallback": true,
+              "chars": 109,
+              "sec": 15.34,
+              "start_sec": 283.23
+            }
+          ]
+        }
       },
       "data": "data/2026-12-30.json"
     },
