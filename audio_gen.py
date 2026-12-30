@@ -65,6 +65,7 @@ SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟�
 - 첫 줄(수진)은 인사와 함께 반드시 `5분 브리핑`과 `팟캣 오~이지`를 말한다.
   예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 5분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요."
 - 마지막 두 줄은 짧은 마무리 인사("내일 아침에 또 찾아오겠습니다" 등) 뒤에, 마지막 줄(민재)이 반드시 "이상, 팟캣 오~이지였습니다!"로 끝낸다.
+  · 브랜드 마무리 문구는 오직 마지막 줄(민재)에서만 말하고, 그 뒤에 다른 줄을 덧붙이지 않는다.
 - 분량은 사람이 말해서 약 4분 30초~5분 30초(한국어 2,100~2,500자, 절대 2,600자를 넘기지 않는다)에 맞춘다.
   · 항목이 6건 안팎이면 각 변경 항목은 수진·민재가 두 번씩 주고받는 4턴 내외, 각 신규 항목은 2~3턴으로 다뤄 전체 22~28턴을 채워 2,100자를 넘긴다.
   · 턴 배분 공식: 인사 2턴 + 변경·종료 항목당 3~4턴 + (신규 항목이 있으면) 전환 1턴 + 신규 항목당 2~3턴 + 마무리 2턴 = 22~28턴.
@@ -82,6 +83,7 @@ SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟�
 - 날짜는 입력의 `deadline`과 `summary`에 적힌 날짜를 그대로 옮겨 말하고, `days_left`와 날짜를 다시 계산하지 않는다.
   (예: deadline 2027-01-20, days_left 21 → "1월 20일, 21일 뒤")
 - 개수·버전은 '13종', '총 8개'처럼 짧은 수 앞에서만 숫자로 쓰고, '열세 종'처럼 한글 수사로 풀어 쓰지 않는다.
+  (예: "구형 음성·실시간 모델 13종" / X: "열세 종")
 - 과장·광고성 형용사 금지. 사실만 간결하고 친근한 존댓말로 말한다.
 - 필요할 때만 문장 중간에 `<short pause>` 또는 `<laugh>` 같은 꺾쇠 태그를 전체 1~2개만 넣는다.
 """
@@ -111,6 +113,50 @@ def parse_script(text: str) -> list[dict]:
 
 def script_to_text(turns: list[dict]) -> str:
     return "\n".join(f"{t['speaker']}: {t['text']}" for t in turns)
+
+
+BRAND_END = "이상, 팟캣 오~이지였습니다!"
+_BRAND_RE = re.compile(r"이상,\s*팟캣\s*오~?이지였습니다!?")
+
+
+def normalize_script_ending(turns: list[dict], log=print) -> list[dict]:
+    """마지막 줄이 민재의 브랜드 마무리('이상, 팟캣 오~이지였습니다!')로 끝나도록 정리한다.
+
+    모델이 브랜드 문구를 수진 등 앞 턴에서 말하거나 뒤에 다른 대사를 덧붙이는 경우를 고친다.
+    """
+    turns = [{"speaker": t.get("speaker") or "수진", "text": str(t.get("text") or "").strip()} for t in turns]
+    turns = [t for t in turns if t["text"]]
+    if not turns:
+        return turns
+    last = turns[-1]
+    m = _BRAND_RE.search(last["text"])
+    if last["speaker"] == "민재" and m:
+        # 마지막 민재 줄에 브랜드 문구가 이미 있으면, 뒤에 붙은 군말만 잘라낸다.
+        if last["text"][m.end():].strip():
+            last["text"] = last["text"][:m.end()].strip()
+        return turns
+    had_brand = False
+    cleaned: list[dict] = []
+    for t in turns:
+        if _BRAND_RE.search(t["text"]):
+            had_brand = True
+            txt = re.sub(r"\s{2,}", " ", _BRAND_RE.sub("", t["text"])).strip(" ,·")
+            if txt:
+                cleaned.append({"speaker": t["speaker"], "text": txt})
+        else:
+            cleaned.append(t)
+    turns = cleaned
+    if not turns:
+        turns = [{"speaker": "민재", "text": BRAND_END}]
+    elif turns[-1]["speaker"] == "민재":
+        txt = turns[-1]["text"].rstrip()
+        if not txt.endswith(("!", ".", "?")):
+            txt += "."
+        turns[-1]["text"] = (txt + " " + BRAND_END).strip()
+    else:
+        turns.append({"speaker": "민재", "text": BRAND_END})
+    log("  대본 마무리 보정: 브랜드 문구를 마지막 민재 줄 끝으로 맞춤")
+    return turns
 
 
 def clean_script(turns: list[dict], context_text: str = "", log=print) -> list[dict]:
@@ -752,6 +798,7 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     context_text = json.dumps(selected, ensure_ascii=False)
     turns, script_model = request_script_with_length(payload, api_key, script_models or DEFAULT_SCRIPT_MODELS, log=log)
     turns = clean_script(turns, context_text, log=log)
+    turns = normalize_script_ending(turns, log=log)
     transcript = script_to_text(turns)
     log(f"  대본 생성: {len(turns)}턴 · {len(transcript)}자 · model={script_model}")
 

@@ -348,4 +348,22 @@ short_turns = [{"speaker": "수진", "text": "짧은 대본"}] * 3
 check("tts split: short => 1 chunk", len(ag.split_turns_for_tts(short_turns, 1300)) == 1)
 check("mp3 bitrate constant = 48k", ag.MP3_BITRATE == "48k", ag.MP3_BITRATE)
 
+# ── 13) 대본 마무리 보정: 브랜드 문구는 마지막 민재 줄 ──────────────────────
+t_end = ag.parse_script("수진: 안녕하세요\n민재: 본론입니다\n수진: 마무리입니다. 이상, 팟캣 오~이지였습니다!\n민재: 오늘도 좋은 하루 보내세요!\n")
+t_fix = ag.normalize_script_ending([dict(x) for x in t_end], log=lambda *a: None)
+check("ending: brand moved to last 민재 turn", t_fix[-1]["speaker"] == "민재" and t_fix[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), t_fix[-1])
+check("ending: earlier turn keeps content without brand", "팟캣 오~이지였습니다" not in t_fix[-2]["text"] and "마무리입니다" in t_fix[-2]["text"], t_fix[-2])
+t_ok = [{"speaker": "수진", "text": "안녕"}, {"speaker": "민재", "text": "이상, 팟캣 오~이지였습니다!"}]
+check("ending: already ok unchanged", ag.normalize_script_ending([dict(x) for x in t_ok], log=lambda *a: None) == t_ok)
+t_none = [{"speaker": "수진", "text": "안녕"}, {"speaker": "민재", "text": "잘 들으세요"}]
+t_n2 = ag.normalize_script_ending([dict(x) for x in t_none], log=lambda *a: None)
+check("ending: appended to last 민재", len(t_n2) == 2 and t_n2[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), t_n2)
+t_last_sj = [{"speaker": "수진", "text": "오늘은 여기까지"}]
+t_n3 = ag.normalize_script_ending([dict(x) for x in t_last_sj], log=lambda *a: None)
+check("ending: adds 민재 turn when last is 수진", t_n3[-1] == {"speaker": "민재", "text": "이상, 팟캣 오~이지였습니다!"}, t_n3)
+_pub = ROOT / "docs" / "audio" / "2026-12-30.txt"
+if _pub.exists():
+    _pt = ag.normalize_script_ending(ag.parse_script(_pub.read_text(encoding="utf-8")), log=lambda *a: None)
+    check("ending: published 12-30 script normalized to 민재 brand end", _pt[-1]["speaker"] == "민재" and _pt[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), _pt[-1])
+
 print("\nALL TESTS PASSED")

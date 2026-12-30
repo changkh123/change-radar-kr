@@ -378,6 +378,39 @@ details.d-more[open] summary::after { content: '−'; }
 .line p { margin: 0; min-width: 0; }
 
 .retry { align-self: flex-start; }
+
+/* ── 변경·종료 체크리스트 · 공유 ── */
+.hero-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.hero-btn {
+  flex: 1 1 auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--hero-chip); color: var(--hero-text);
+  font-size: 13.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: transform 120ms ease-out;
+}
+.hero-btn:active { transform: scale(.97); }
+.hero-btn:disabled { opacity: .5; cursor: default; }
+.chk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chk-progress { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--key); }
+.chk-sub { margin: 0; font-size: 12.5px; color: var(--faint); line-height: 1.45; }
+.chk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.chk-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--fill); }
+.chk-row input[type="checkbox"] { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--key); }
+.chk-row label { flex: 1 1 auto; min-width: 0; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.chk-title { font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+.chk-row.done .chk-title { text-decoration: line-through; color: var(--faint); }
+.chk-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12.5px; color: var(--quiet); line-height: 1.45; }
+.chk-dday { font-weight: 700; color: var(--red); }
+.chk-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chk-actions .d-btn { flex: 1 1 40%; }
+.chk-foot { margin: 0; font-size: 12px; color: var(--faint); word-break: break-all; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px;
+  background: rgb(20 30 24 / .94); color: #fff; font-size: 13.5px; font-weight: 600; line-height: 1.4;
+  opacity: 0; pointer-events: none; transition: opacity 160ms ease-out; z-index: 99; text-align: center;
+}
+.toast.on { opacity: 1; }
 </style>
 </head>
 <body>
@@ -408,6 +441,9 @@ details.d-more[open] summary::after { content: '−'; }
       </div>
     </div>
     <p class="hero-err" id="audio-err" hidden></p>
+    <div class="hero-tools">
+      <button id="checklist-btn" class="hero-btn" type="button" disabled>✅ 변경·종료 체크리스트</button>
+    </div>
     <p class="hero-proof" id="hero-proof">불러오는 중…</p>
   </header>
 
@@ -442,6 +478,16 @@ details.d-more[open] summary::after { content: '−'; }
   </div>
   <div id="script-body" class="sheet-body"></div>
 </dialog>
+
+<dialog id="checklist-dialog" class="sheet" aria-label="변경·종료 체크리스트">
+  <div class="sheet-head">
+    <span id="checklist-title">변경·종료 체크리스트</span>
+    <button class="sheet-close" type="button" data-close="checklist-dialog" aria-label="닫기">✕</button>
+  </div>
+  <div id="checklist-body" class="sheet-body"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <audio id="audio" preload="none"></audio>
 <noscript><p style="padding:16px;text-align:center">이 페이지는 JavaScript가 필요해요.</p></noscript>
@@ -594,6 +640,164 @@ details.d-more[open] summary::after { content: '−'; }
     if (c) c.textContent = n ? String(n) : "";
   }
 
+  /* ── 변경·종료 체크리스트 · 복사 · 공유 ── */
+  var LS_CHK = "poe:chk:";
+  var REPO_URL = "https://github.com/changkh123/change-radar-kr";
+  function chkKey(date, id) { return LS_CHK + date + ":" + id; }
+  function isChecked(date, id) {
+    try { return localStorage.getItem(chkKey(date, id)) === "1"; } catch (e) { return false; }
+  }
+  function setChecked(date, id, on) {
+    try {
+      if (on) localStorage.setItem(chkKey(date, id), "1");
+      else localStorage.removeItem(chkKey(date, id));
+    } catch (e) { /* 저장 불가 환경 무시 */ }
+  }
+  function isLaunchItem(item) {
+    var sev = String((item && item.severity) || "").toLowerCase();
+    var cat = String((item && item.category) || "");
+    return sev === "launch" || cat.indexOf("신규") >= 0;
+  }
+  function checklistItems(day) {
+    return ((day && day.items) || []).filter(function (x) { return !isLaunchItem(x); });
+  }
+  function ddayText(deadline) {
+    var d = daysUntil(deadline);
+    if (d === null) return "";
+    if (d < 0) return "마감 지남";
+    if (d === 0) return "D-DAY";
+    return "D-" + d;
+  }
+  function checklistLine(item, done) {
+    var line = (done ? "- [x] " : "- [ ] ") + (item.title || "");
+    if (item.deadline) { var dd = ddayText(item.deadline); if (dd) line += " (" + dd + ")"; }
+    if (item.action) line += " → " + item.action;
+    return line;
+  }
+  function checklistText(date, items) {
+    var done = items.filter(function (x) { return isChecked(date, x.id); }).length;
+    var rows = ["팟캣 오이지 · " + date + " (" + weekdayOf(date) + ") 변경·종료 체크리스트 (완료 " + done + "/" + items.length + ")"];
+    items.forEach(function (x) { rows.push(checklistLine(x, isChecked(date, x.id))); });
+    rows.push("출처: " + REPO_URL);
+    return rows.join("\n");
+  }
+  function setAllChecks(date, items, on) {
+    items.forEach(function (x) { setChecked(date, x.id, on); });
+  }
+  var toastTimer = 0;
+  function showToast(msg) {
+    var t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("on");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("on"); toastTimer = 0; }, 2200);
+  }
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { ta.setSelectionRange(0, text.length); } catch (e) {}
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e2) { ok = false; }
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyPlain(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        return navigator.clipboard.writeText(text).then(function () { return true; })
+          .catch(function () { return legacyCopy(text); });
+      }
+    } catch (e) { /* 아래 폴백 */ }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function shareChecklist(date, items) {
+    var text = checklistText(date, items);
+    var title = "팟캣 오이지 · " + date + " 변경·종료 체크리스트";
+    if (navigator.share && typeof navigator.share === "function") {
+      try {
+        navigator.share({ title: title, text: text }).then(function () {
+          showToast("공유 시트를 열었어요");
+        }).catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          copyPlain(text).then(function (ok) {
+            showToast(ok ? "공유를 열 수 없어 복사했어요. 붙여넣어 보내세요." : "공유·복사 모두 실패했어요.");
+          });
+        });
+        return;
+      } catch (e) { /* 아래 폴백 */ }
+    }
+    copyPlain(text).then(function (ok) {
+      showToast(ok ? "이 브라우저는 시스템 공유가 없어 복사했어요. 붙여넣어 보내세요." : "공유·복사 모두 실패했어요.");
+    });
+  }
+  function renderChecklist(date, day) {
+    var body = $("#checklist-body");
+    if (!body) return;
+    body.replaceChildren();
+    var items = checklistItems(day);
+    if (!items.length) {
+      body.append(el("p", { class: "hint", text: "이 날은 변경·종료 항목이 없어요." }));
+      return;
+    }
+    function countDone() { return items.filter(function (x) { return isChecked(date, x.id); }).length; }
+    var prog = el("p", { class: "chk-progress", text: "완료 " + countDone() + "/" + items.length });
+    var sub = el("p", { class: "chk-sub", text: "브레이킹·디프리케이션·보안·비용 등 변경·종료 항목만 담았어요(신규 출시 제외). 체크 상태는 이 기기에 저장돼요." });
+    var list = el("ul", { class: "chk-list" });
+    items.forEach(function (item) {
+      var id = "chk-" + date + "-" + item.id;
+      var cb = el("input", { type: "checkbox", id: id });
+      cb.checked = isChecked(date, item.id);
+      var meta = el("span", { class: "chk-meta" },
+        item.deadline ? el("span", { class: "chk-dday", text: deadlineText(item) }) : null,
+        item.action ? el("span", { text: "→ " + item.action }) : null);
+      var label = el("label", { for: id },
+        el("span", { class: "chk-title", text: item.title || "" }), meta);
+      var row = el("li", { class: "chk-row" + (cb.checked ? " done" : "") }, cb, label);
+      cb.addEventListener("change", function () {
+        setChecked(date, item.id, cb.checked);
+        row.classList.toggle("done", cb.checked);
+        prog.textContent = "완료 " + countDone() + "/" + items.length;
+        renderHero();
+      });
+      list.append(row);
+    });
+    body.append(el("div", { class: "chk-head" }, prog), sub, list);
+    body.append(el("div", { class: "chk-actions" },
+      el("button", { class: "d-btn", type: "button", onclick: function () {
+        copyPlain(checklistText(date, items)).then(function (ok) {
+          showToast(ok ? "체크리스트를 복사했어요" : "복사하지 못했어요.");
+        });
+      } }, "📋 복사"),
+      el("button", { class: "d-btn ghost", type: "button", onclick: function () { shareChecklist(date, items); } }, "📤 공유"),
+      el("button", { class: "d-btn ghost", type: "button", onclick: function () {
+        setAllChecks(date, items, true); renderChecklist(date, day); renderHero(); showToast("모두 체크했어요");
+      } }, "모두 체크"),
+      el("button", { class: "d-btn ghost", type: "button", onclick: function () {
+        setAllChecks(date, items, false); renderChecklist(date, day); renderHero(); showToast("모두 해제했어요");
+      } }, "모두 해제")));
+    body.append(el("p", { class: "chk-foot", text: "출처: " + REPO_URL }));
+  }
+  function openChecklist() {
+    var dlg = $("#checklist-dialog");
+    if (!dlg) return;
+    var date = S.date;
+    var day = S.days[date];
+    if (!day) return;
+    $("#checklist-title").textContent = shortDate(date) + " 변경·종료 체크리스트";
+    renderChecklist(date, day);
+    if (!dlg.open) dlg.showModal();
+    document.body.classList.add("sheet-open");
+  }
+
   /* ── Data loading ── */
   function getDay(date) {
     if (S.days[date]) return Promise.resolve(S.days[date]);
@@ -725,6 +929,13 @@ details.d-more[open] summary::after { content: '−'; }
     if (info && info.duration_sec) parts.push(fmtTime(info.duration_sec));
     parts.push("수진 & 민재");
     proof.textContent = parts.join(" · ");
+    var cbtn = $("#checklist-btn");
+    if (cbtn) {
+      var ci = checklistItems(day);
+      var done = ci.filter(function (x) { return isChecked(S.date, x.id); }).length;
+      cbtn.disabled = !ci.length;
+      cbtn.textContent = ci.length ? "✅ 변경·종료 체크리스트 (" + done + "/" + ci.length + ")" : "✅ 변경·종료 체크리스트";
+    }
   }
 
   /* ── Today view ── */
@@ -1106,14 +1317,20 @@ details.d-more[open] summary::after { content: '−'; }
     $all(".tab").forEach(function (b) {
       b.addEventListener("click", function () { switchTab(b.dataset.tab); });
     });
+    var chkBtn = $("#checklist-btn");
+    if (chkBtn) chkBtn.addEventListener("click", function () { openChecklist(); });
     $all("[data-close]").forEach(function (b) {
       b.addEventListener("click", function () { var d = document.getElementById(b.dataset.close); if (d && d.open) d.close(); });
     });
-    ["detail-dialog", "script-dialog"].forEach(function (id) {
+    ["detail-dialog", "script-dialog", "checklist-dialog"].forEach(function (id) {
       var d = document.getElementById(id);
+      if (!d) return;
       d.addEventListener("click", function (e) { if (e.target === d) d.close(); });
       d.addEventListener("close", function () {
-        if (!$("#detail-dialog").open && !$("#script-dialog").open) document.body.classList.remove("sheet-open");
+        var anyOpen = ["detail-dialog", "script-dialog", "checklist-dialog"].some(function (x) {
+          var el2 = document.getElementById(x); return el2 && el2.open;
+        });
+        if (!anyOpen) document.body.classList.remove("sheet-open");
       });
     });
 
