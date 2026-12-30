@@ -20,15 +20,25 @@ a{color:#1a73e8}
 footer{margin-top:24px;color:#888;font-size:.82rem}
 </style></head><body><main id="digest">
 <h1>🛰 체인지레이더 KR — 2026-12-30 (수)</h1>
-<p class="meta">후보 6건 중 5건 선별 · 생성 2026-12-30 08:46 KST · Gemini Flash-Lite 요약</p>
+<p class="meta">후보 7건 중 6건 선별 · 생성 2026-12-30 11:08 KST · Gemini Flash-Lite 요약</p>
+<article class="item p1">
+<div class="tag">P1 · 브레이킹·디프리케이션 — Together AI Changelog</div>
+<h2>Together AI: 파인튜닝 리소스·세션 ID 포맷 변경 및 신규 기능 추가</h2><ul>
+<li>신규 파인튜닝 모델 리소스 ID는 mr_로, 세션 ID는 ts_로 시작하며 32자리 16진수가 붙음.</li>
+<li>기존 UUID 형태의 ID도 API와 CLI에서 계속 지원되나, UUID 검증 로직이 있다면 수정 필요.</li>
+<li>DeepSeek-V4.1-Flash-1017 모델에 대한 HIPAA 준수 서버러스 인프런스 및 전용 엔드포인트 모델 추가.</li>
+<li><b>실무 영향</b>: ID 형식을 엄격하게 UUID로 검증하는 클라이언트 코드가 있는 경우 파인튜닝 작업 연동에서 예외가 발생할 수 있습니다.</li>
+<li><b>지금 할 일</b>: 코드 내 ID 검증 로직이 mr_ 및 ts_ 접두사 형태를 허용하도록 수정하세요.</li>
+<li>🔗 <a href="https://docs.together.ai/docs/changelog#december-14-2026">원문 · Together AI Changelog</a></li>
+</ul></article>
 <article class="item p1">
 <div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-01-20 (D-21)</span></div>
-<h2>OpenAI: 레거시 오디오·실시간 모델 대거 종료, 2027-01-20</h2><ul>
-<li>대상 모델: gpt-realtime, gpt-audio, gpt-4o-audio, gpt-4o-realtime 등</li>
-<li>셧다운일: 2027년 1월 20일</li>
-<li>권장 대체 모델: gpt-realtime-2.1, gpt-audio-1.5 등</li>
-<li><b>실무 영향</b>: 실시간 및 오디오 관련 레거시 엔드포인트와 모델이 작동을 멈춥니다.</li>
-<li><b>지금 할 일</b>: 코드베이스 내 오디오·실시간 모델 ID를 최신 버전으로 일괄 마이그레이션하세요.</li>
+<h2>OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료</h2><ul>
+<li>종료일: 2027-01-20, 대상: gpt-realtime, gpt-audio, gpt-4o-audio, gpt-4o-realtime 등 13개 모델.</li>
+<li>권장 대체 모델: gpt-realtime-2.1, gpt-audio-1.5, gpt-realtime-2.1-mini 등.</li>
+<li>해당 모델을 사용하는 API 호출 및 실시간·오디오 파이프라인 중단 예정.</li>
+<li><b>실무 영향</b>: 해당 모델을 하드코딩하여 사용 중인 오디오·실시간 연동 코드가 2027년 1월 20일 이후 에러를 반환합니다.</li>
+<li><b>지금 할 일</b>: 대상 모델 목록을 확인하고, 2027-01-20 전까지 권장 대체 모델(gpt-realtime-2.1 등)로 코드를 마이그레이션하세요.</li>
 <li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models">원문 · OpenAI API Deprecations</a></li>
 </ul></article>
 <article class="item p1">
@@ -37,38 +47,38 @@ footer{margin-top:24px;color:#888;font-size:.82rem}
 <li>대상 모델: claude-opus-4-5-20251101</li>
 <li>종료일: 2027년 1월 22일</li>
 <li>권장 대체 모델: claude-opus-5-6 또는 claude-opus-5-5</li>
-<li><b>실무 영향</b>: 해당 모델을 사용하는 API 호출이 중단되며 에러가 발생합니다.</li>
-<li><b>지금 할 일</b>: API 호출 코드를 claude-opus-5-6 또는 claude-opus-5-5로 변경하고 테스트를 수행하세요.</li>
+<li><b>실무 영향</b>: 해당 모델을 호출하는 API 요청이 2027년 1월 22일 이후 실패하게 됩니다.</li>
+<li><b>지금 할 일</b>: 코드 내 모델 ID를 권장 대체 모델인 claude-opus-5-6 또는 claude-opus-5-5로 변경하고 회귀 테스트를 진행하세요.</li>
 <li>🔗 <a href="https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model">원문 · Anthropic Model Deprecations</a></li>
 </ul></article>
 <article class="item p1">
 <div class="tag">P1 · 브레이킹·디프리케이션 — OpenAI API Deprecations <span class="dl">⏳ 2027-02-01 (D-33)</span></div>
 <h2>OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료</h2><ul>
-<li>대상 모델: gpt-5.5-cyber-preview</li>
-<li>셧다운일: 2027년 2월 1일</li>
-<li>권장 대체 모델: 이용 가능한 최신 사이버 보안 모델</li>
-<li><b>실무 영향</b>: 해당 프리뷰 모델을 사용하는 보안 관련 분석 기능이 중단됩니다.</li>
-<li><b>지금 할 일</b>: 사용 가능한 대체 사이버 보안 모델로 파라미터를 변경하고 연동을 점검하세요.</li>
+<li>종료일: 2027-02-01, 대상: gpt-5.5-cyber-preview.</li>
+<li>권장 대체 모델: 사용 가능한 가장 성능이 뛰어난 사이버 보안 모델.</li>
+<li>공지일: 2026-11-05.</li>
+<li><b>실무 영향</b>: gpt-5.5-cyber-preview를 지정하여 사용하는 사이버 보안 관련 기능 및 워크플로우가 2027년 2월 1일 이후 중단됩니다.</li>
+<li><b>지금 할 일</b>: 코드에서 gpt-5.5-cyber-preview 모델 ID를 최신 대체 모델로 교체하고 테스트하세요.</li>
 <li>🔗 <a href="https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber">원문 · OpenAI API Deprecations</a></li>
 </ul></article>
-<article class="item p2">
-<div class="tag">P2 · 비용·한도 — Together AI Changelog</div>
-<h2>Together AI: B200-SXM GPU 후학습 비용 시간당 $9에서 $11로 인상</h2><ul>
-<li>deepseek-ai/DeepSeek-V4.1-Flash-1214 모델이 서버리스에 추가되었으며 100만 컨텍스트와 HIPAA 대응 인퍼런스를 지원함.</li>
-<li>NVIDIA-Nemotron-3.5-Super-VL-120B-A12B 모델의 LoRA FP4 준비 과정이 추가됨.</li>
-<li>B200-SXM GPU 후학습 비용이 GPU 시간당 $9에서 $11로 인상됨.</li>
-<li><b>실무 영향</b>: B200-SXM GPU를 활용한 후학습 비용이 증가하며, 신규 모델 도입 및 가격 구조 변동이 발생함.</li>
-<li><b>지금 할 일</b>: B200-SXM GPU 기반 후학습 워크로드의 예산 변화를 검토하고 신규 모델 도입 여부를 확인.</li>
+<article class="item p3">
+<div class="tag">P3 · 신규 출시 — Together AI Changelog</div>
+<h2>Together AI: DeepSeek-V4.1-Flash 서버리스 출시 및 B200 후학습 가격 인상</h2><ul>
+<li>deepseek-ai/DeepSeek-V4.1-Flash-1214 모델 서버리스 출시 (1M 컨텍스트, FP4, 펑션콜 지원).</li>
+<li>가격: 입력 $0.24 / 출력 $0.96 / 캐시 입력 $0.0048 (100만 토큰당), HIPAA 규정 준수 지원.</li>
+<li>B200-SXM GPU 후학습 비용이 시간당 $9에서 $11로 인상됨.</li>
+<li><b>실무 영향</b>: DeepSeek 신규 모델을 서버리스 환경에서 저렴하게 도입할 수 있으며, B200 GPU 파인튜닝 비용이 증가합니다.</li>
+<li><b>지금 할 일</b>: 가격표와 컨텍스트 한도를 원문에서 확인하고, 다음 실험에서 현 모델과 비용·품질을 비교해 보세요.</li>
 <li>🔗 <a href="https://docs.together.ai/docs/changelog#december-15-2026">원문 · Together AI Changelog</a></li>
 </ul></article>
-<article class="item p2">
-<div class="tag">P2 · 비용·한도 — Together AI Changelog</div>
-<h2>Together AI: GLM-5.3 가격 인하 및 신규 서버리스 모델·조직 API 키 도입</h2><ul>
-<li>deepseek-ai/DeepSeek-V4.1-Flash-1017-spot 모델이 서버리스에 추가되어 100만 컨텍스트 및 NVFP4 양자화를 지원함.</li>
-<li>조직 수준의 관리 작업을 위한 Organization API 키가 도입됨.</li>
-<li>zai-org/GLM-5.3 모델의 가격이 인하됨 (입력 $1.40→$1.26, 출력 $4.40→$3.96).</li>
-<li><b>실무 영향</b>: GLM-5.3 모델 사용 비용이 인하되었으며, 조직 단위 API 키를 통해 관리 권한 분리가 가능해짐.</li>
-<li><b>지금 할 일</b>: GLM-5.3 모델의 인하된 요금이 적용되는지 확인하고 조직 API 키 도입 필요성 검토.</li>
+<article class="item p3">
+<div class="tag">P3 · 신규 출시 — Together AI Changelog</div>
+<h2>Together AI: DeepSeek-V4.1-Flash 스팟 모델 출시 및 GLM-5.3 가격 인하</h2><ul>
+<li>deepseek-ai/DeepSeek-V4.1-Flash-1017-spot 모델 출시 (1M 컨텍스트, NVFP4, 펑션콜 지원).</li>
+<li>스팟 가격: 입력 $0.20 / 출력 $0.80 / 캐시 입력 $0.004 (100만 토큰당).</li>
+<li>zai-org/GLM-5.3 가격 인하 적용 (입력 $1.40 → $1.26, 출력 $4.40 → $3.96).</li>
+<li><b>실무 영향</b>: GLM-5.3 사용 비용이 절감되며, 새로운 스팟 인스턴스 모델을 통해 비용을 추가 절감할 수 있습니다.</li>
+<li><b>지금 할 일</b>: 가격표와 컨텍스트 한도를 원문에서 확인하고, 다음 실험에서 현 모델과 비용·품질을 비교해 보세요.</li>
 <li>🔗 <a href="https://docs.together.ai/docs/changelog#december-10-2026">원문 · Together AI Changelog</a></li>
 </ul></article>
 <footer>AI 요약입니다. 숫자·모델 ID·날짜는 원문 링크에서 꼭 확인하세요.<br><a href="index.html">아카이브 목록</a> · <a href="feed.xml">RSS</a></footer>

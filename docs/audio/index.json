@@ -1,6 +1,6 @@
 {
   "site": "팟캣 오이지 · Podcat Oh Easy",
-  "updated_at": "2026-12-30T09:48:23+09:00",
+  "updated_at": "2026-12-30T11:09:50+09:00",
   "hosts": [
     "수진",
     "민재"
@@ -8,12 +8,12 @@
   "episodes": [
     {
       "date": "2026-12-30",
-      "title": "2026-12-30 (수) 2분 브리핑",
+      "title": "2026-12-30 (수) 5분 브리핑",
       "audio": "audio/2026-12-30.mp3",
       "script": "audio/2026-12-30.txt",
-      "duration_sec": 135.1,
-      "size_bytes": 1081580,
-      "items_count": 5,
+      "duration_sec": 327.9,
+      "size_bytes": 1968096,
+      "items_count": 6,
       "engine": "gemini-tts"
     }
   ]

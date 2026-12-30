@@ -1,31 +1,33 @@
 {
   "site": "팟캣 오이지 · Podcat Oh Easy",
-  "updated_at": "2026-12-30T09:48:23+09:00",
+  "updated_at": "2026-12-30T11:09:50+09:00",
   "latest": "2026-12-30",
   "digests": [
     {
       "date": "2026-12-30",
       "weekday": "수",
-      "title": "체인지레이더 KR — 2026-12-30 (수) 다이제스트",
-      "meta": "후보 6건 중 5건 선별 · 생성 2026-12-30 08:46 KST · Gemini Flash-Lite 요약",
-      "generated_at": "2026-12-30 08:46 KST",
+      "title": "체인지레이더 KR — 2026-12-30 (수)",
+      "meta": "후보 7건 중 6건 선별 · 생성 2026-12-30 11:08 KST · Gemini Flash-Lite 요약",
+      "generated_at": "2026-12-30 11:08 KST",
       "engine": "gemini",
       "engine_note": "Gemini Flash-Lite 요약",
-      "candidates_total": 6,
-      "selected_count": 5,
-      "items_count": 5,
+      "candidates_total": 7,
+      "selected_count": 6,
+      "items_count": 6,
       "audio": {
-        "title": "2026-12-30 (수) 2분 브리핑",
         "audio": "audio/2026-12-30.mp3",
         "script": "audio/2026-12-30.txt",
-        "duration_sec": 135.1,
-        "size_bytes": 1081580,
-        "items_count": 5,
-        "engine": "gemini-tts",
+        "duration_sec": 327.9,
+        "size_bytes": 1968096,
+        "items_count": 6,
+        "engine": "gemini-tts:gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts",
+        "script_engine": "gemini:gemini-3.5-flash-lite",
+        "tts_chunks": 2,
         "hosts": [
           "수진",
           "민재"
-        ]
+        ],
+        "title": "2026-12-30 (수) 5분 브리핑"
       },
       "data": "data/2026-12-30.json"
     },
