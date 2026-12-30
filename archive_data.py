@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-팟캣 오이지 · Podcat Oh Easy — 구조화 아카이브 JSON 작성기.
+팟캐스트 오이지 · Podcast Oh Easy — 구조화 아카이브 JSON 작성기.
 
 매 다이제스트 실행마다:
   docs/data/YYYY-MM-DD.json  — 그 날 선별 항목 전체의 구조화 JSON
@@ -141,7 +141,7 @@ def build_day_payload(selected: list[dict], meta: dict) -> dict:
         "date": day,
         "weekday": weekday,
         "title": f"체인지레이더 KR — {day} ({weekday})",
-        "podcast": "팟캣 오이지",
+        "podcast": "팟캐스트 오이지",
         "mode": meta.get("mode", "digest"),
         "generated_at": f"{now.strftime('%Y-%m-%d %H:%M')} KST",
         "generated_at_iso": now.isoformat(timespec="seconds"),
@@ -211,7 +211,7 @@ def rebuild_data_index(docs: Path) -> None:
         })
     digests.sort(key=lambda x: x["date"], reverse=True)
     index = {
-        "site": "팟캣 오이지 · Podcat Oh Easy",
+        "site": "팟캐스트 오이지 · Podcast Oh Easy",
         "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "latest": digests[0]["date"] if digests else None,
         "digests": digests,

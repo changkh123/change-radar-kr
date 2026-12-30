@@ -329,7 +329,7 @@ first_launch_idx = next(i for i, l in enumerate(outline) if "[신규 출시]" in
 last_change_idx = max(i for i, l in enumerate(outline) if "[변경·종료]" in l)
 check("outline: change items before launch items", last_change_idx < first_launch_idx, (last_change_idx, first_launch_idx))
 check("outline: transition line exists before launch", any("전환 멘트" in l for l in outline[last_change_idx + 1:first_launch_idx + 1]), outline[first_launch_idx - 1])
-check("outline: brand instruction present", "5분 브리핑" in outline[0] and "팟캣 오~이지" in outline[-1], outline[0][:60])
+check("outline: brand instruction present", "5분 브리핑" in outline[0] and "팟캐스트 오~이지" in outline[-1], outline[0][:60])
 sp_out = ag.build_script_outline([d for d in digest_mix if d["severity"] == "breaking"])
 check("outline: no launch => no transition/launch line", not any("[신규 출시]" in l for l in sp_out) and not any("전환 멘트" in l for l in sp_out), sp_out[-3:])
 
@@ -349,21 +349,21 @@ check("tts split: short => 1 chunk", len(ag.split_turns_for_tts(short_turns, 130
 check("mp3 bitrate constant = 48k", ag.MP3_BITRATE == "48k", ag.MP3_BITRATE)
 
 # ── 13) 대본 마무리 보정: 브랜드 문구는 마지막 민재 줄 ──────────────────────
-t_end = ag.parse_script("수진: 안녕하세요\n민재: 본론입니다\n수진: 마무리입니다. 이상, 팟캣 오~이지였습니다!\n민재: 오늘도 좋은 하루 보내세요!\n")
+t_end = ag.parse_script("수진: 안녕하세요\n민재: 본론입니다\n수진: 마무리입니다. 이상, 팟캐스트 오~이지였습니다!\n민재: 오늘도 좋은 하루 보내세요!\n")
 t_fix = ag.normalize_script_ending([dict(x) for x in t_end], log=lambda *a: None)
-check("ending: brand moved to last 민재 turn", t_fix[-1]["speaker"] == "민재" and t_fix[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), t_fix[-1])
-check("ending: earlier turn keeps content without brand", "팟캣 오~이지였습니다" not in t_fix[-2]["text"] and "마무리입니다" in t_fix[-2]["text"], t_fix[-2])
-t_ok = [{"speaker": "수진", "text": "안녕"}, {"speaker": "민재", "text": "이상, 팟캣 오~이지였습니다!"}]
+check("ending: brand moved to last 민재 turn", t_fix[-1]["speaker"] == "민재" and t_fix[-1]["text"].endswith("이상, 팟캐스트 오~이지였습니다!"), t_fix[-1])
+check("ending: earlier turn keeps content without brand", "팟캐스트 오~이지였습니다" not in t_fix[-2]["text"] and "마무리입니다" in t_fix[-2]["text"], t_fix[-2])
+t_ok = [{"speaker": "수진", "text": "안녕"}, {"speaker": "민재", "text": "이상, 팟캐스트 오~이지였습니다!"}]
 check("ending: already ok unchanged", ag.normalize_script_ending([dict(x) for x in t_ok], log=lambda *a: None) == t_ok)
 t_none = [{"speaker": "수진", "text": "안녕"}, {"speaker": "민재", "text": "잘 들으세요"}]
 t_n2 = ag.normalize_script_ending([dict(x) for x in t_none], log=lambda *a: None)
-check("ending: appended to last 민재", len(t_n2) == 2 and t_n2[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), t_n2)
+check("ending: appended to last 민재", len(t_n2) == 2 and t_n2[-1]["text"].endswith("이상, 팟캐스트 오~이지였습니다!"), t_n2)
 t_last_sj = [{"speaker": "수진", "text": "오늘은 여기까지"}]
 t_n3 = ag.normalize_script_ending([dict(x) for x in t_last_sj], log=lambda *a: None)
-check("ending: adds 민재 turn when last is 수진", t_n3[-1] == {"speaker": "민재", "text": "이상, 팟캣 오~이지였습니다!"}, t_n3)
+check("ending: adds 민재 turn when last is 수진", t_n3[-1] == {"speaker": "민재", "text": "이상, 팟캐스트 오~이지였습니다!"}, t_n3)
 _pub = ROOT / "docs" / "audio" / "2026-12-30.txt"
 if _pub.exists():
     _pt = ag.normalize_script_ending(ag.parse_script(_pub.read_text(encoding="utf-8")), log=lambda *a: None)
-    check("ending: published 12-30 script normalized to 민재 brand end", _pt[-1]["speaker"] == "민재" and _pt[-1]["text"].endswith("이상, 팟캣 오~이지였습니다!"), _pt[-1])
+    check("ending: published 12-30 script normalized to 민재 brand end", _pt[-1]["speaker"] == "민재" and _pt[-1]["text"].endswith("이상, 팟캐스트 오~이지였습니다!"), _pt[-1])
 
 print("\nALL TESTS PASSED")

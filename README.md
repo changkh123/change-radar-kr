@@ -2,7 +2,7 @@
 
 > 매일 아침 5분, **이번에 깨지거나 돈이 바뀌는 변경·종료**를 먼저, **새로 나온 신규 출시**는 뒤에 한국어로.
 > OpenAI·Anthropic·OpenRouter·Together·Vercel AI SDK·Claude Code·Cursor·MCP·Gemini의 공개 릴리스 노트·체인지로그·디프리케이션 표를 매일 훑어
-> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**을 먼저, **구체 사실이 있는 신규 출시(launch)**를 뒤에 골라 폰 푸시(ntfy)로 보내고, `docs/`에 아카이브(RSS 포함)와 2인 팟캐스트(팟캣 오이지 · 5분 브리핑 MP3)를 남긴다.
+> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**을 먼저, **구체 사실이 있는 신규 출시(launch)**를 뒤에 골라 폰 푸시(ntfy)로 보내고, `docs/`에 아카이브(RSS 포함)와 2인 팟캐스트(팟캐스트 오이지 · 5분 브리핑 MP3)를 남긴다.
 
 - 실행: **GitHub Actions**(공개 레포 표준 러너 무료) · 저장: **레포 JSON/`docs/`** · LLM: **Gemini Flash-Lite 무료 티어 → Groq 폴백(선택)** · 발송: **ntfy 푸시(가입 없음, Telegram도 선택 지원)** · 아카이브: **Cloudflare Pages(무료)**
 - 외부 쓰기 없음: 수집은 전부 **공개 GET** 만 한다(로그인·크롤링·SNS 수집 없음).
@@ -14,7 +14,7 @@
 ```
 change-radar-kr/
 ├── run.py                         # 파이프라인 전체 (수집→필터→LLM→선별→발송→아카이브)
-├── audio_gen.py                   # 팟캣 오이지 5분 브리핑: 대본(LLM) → TTS 분할 합성 → 48kbps MP3
+├── audio_gen.py                   # 팟캐스트 오이지 5분 브리핑: 대본(LLM) → TTS 분할 합성 → 48kbps MP3
 ├── archive_data.py                # 구조화 아카이브 JSON(docs/data/*.json) · 표기 교정
 ├── sources.yaml                   # 핵심 10개 + Gemini API Changelog(신규용, enabled:true) + 보너스 6개(enabled:false)
 ├── rules.yaml                     # 키워드·노이즈·소스 가중치·P0~P3 기준·상한·LLM 설정
@@ -142,7 +142,7 @@ python3 run.py --mode digest
 | **P2** | 가격·무료 티어·레이트리밋 변경 |
 | **P3** | 실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)과 구체 사실이 있는 **신규 출시(launch)** |
 
-### 팟캣 오이지 · 5분 브리핑 (audio_gen.py)
+### 팟캐스트 오이지 · 5분 브리핑 (audio_gen.py)
 - 선별 항목 순서(변경·종료 먼저 → 전환 멘트 → 신규 출시)로 Gemini Flash-Lite가 2인 대본(수진·민재)을 만든다. `outline` 골격으로 22~28턴, 발화 2,100~2,500자(절대 2,600자 이하, 사람이 말해 4분 30초~5분 30초). 분량이 범위 밖이면 최대 2번 다시 요청.
 - TTS는 턴 경계에서 ~1,300자 조각으로 나눠 `gemini-3.8-flash-tts`(→ flash-lite 폴백)로 합성하고 ffmpeg으로 이어 붙여 **mono 24 kHz 48 kbps MP3**(5분 ≈ 1.8 MB)로 인코딩한다(`docs/audio/YYYY-MM-DD.mp3`·`.txt`·`index.json`).
 - 오디오 생성 실패는 다이제스트·알림을 깨지 않는다(발송·아카이브 뒤 try/except).

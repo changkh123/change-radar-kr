@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-팟캣 오이지 · Podcat Oh Easy — 매일 자동 2인 팟캐스트 오디오 생성.
+팟캐스트 오이지 · Podcast Oh Easy — 매일 자동 2인 팟캐스트 오디오 생성.
 
 흐름:
   1) 오늘 선별된 다이제스트 항목(변경·종료 먼저, 신규 출시 마지막) → Gemini Flash-Lite 로 수진·민재 2인 대본 생성(5분 분량)
@@ -41,7 +41,7 @@ except Exception:  # pragma: no cover
 
 WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 
-PODCAST_NAME = "팟캣 오이지 · Podcat Oh Easy"
+PODCAST_NAME = "팟캐스트 오이지 · Podcast Oh Easy"
 HOSTS = ("수진", "민재")
 # (표시 이름, TTS speaker 키, voice id)
 SPEAKERS = [
@@ -54,7 +54,7 @@ DEFAULT_TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
 DEFAULT_SCRIPT_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-flash-lite-latest"]
 TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "").strip()
 
-SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟캣 오이지 · Podcat Oh Easy」의 대본 작가다.
+SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟캐스트 오이지 · Podcast Oh Easy」의 대본 작가다.
 두 진행자 수진(여성)과 민재(남성)가 매일 아침 개발자 출근길용 '5분 브리핑'을 진행한다.
 
 규칙:
@@ -62,9 +62,9 @@ SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟�
 - 각 줄은 `수진: ...` 또는 `민재: ...` 형식으로 시작하고, 두 사람이 번갈아 말한다(총 22~28턴).
 - 입력 JSON의 `outline`은 이 대본의 턴별 골격이다(각 줄 `번호. 화자: 지시`). outline과 정확히 같은 수·순서·화자로, 각 줄의 지시 내용을 80~110자의 자연스러운 두세 문장으로 풀어 쓴다. outline에 없는 항목을 더하거나 순서·화자를 바꾸지 않는다.
   · outline이 비어 있을 때만 아래 턴 배분 공식을 따른다.
-- 첫 줄(수진)은 인사와 함께 반드시 `5분 브리핑`과 `팟캣 오~이지`를 말한다.
-  예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 5분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요."
-- 마지막 두 줄은 짧은 마무리 인사("내일 아침에 또 찾아오겠습니다" 등) 뒤에, 마지막 줄(민재)이 반드시 "이상, 팟캣 오~이지였습니다!"로 끝낸다.
+- 첫 줄(수진)은 인사와 함께 반드시 `5분 브리핑`과 `팟캐스트 오~이지`를 말한다.
+  예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 5분 브리핑, 팟캐스트 오~이지입니다. 저는 수진이고요."
+- 마지막 두 줄은 짧은 마무리 인사("내일 아침에 또 찾아오겠습니다" 등) 뒤에, 마지막 줄(민재)이 반드시 "이상, 팟캐스트 오~이지였습니다!"로 끝낸다.
   · 브랜드 마무리 문구는 오직 마지막 줄(민재)에서만 말하고, 그 뒤에 다른 줄을 덧붙이지 않는다.
 - 분량은 사람이 말해서 약 4분 30초~5분 30초(한국어 2,100~2,500자, 절대 2,600자를 넘기지 않는다)에 맞춘다.
   · 항목이 6건 안팎이면 각 변경 항목은 수진·민재가 두 번씩 주고받는 4턴 내외, 각 신규 항목은 2~3턴으로 다뤄 전체 22~28턴을 채워 2,100자를 넘긴다.
@@ -115,12 +115,12 @@ def script_to_text(turns: list[dict]) -> str:
     return "\n".join(f"{t['speaker']}: {t['text']}" for t in turns)
 
 
-BRAND_END = "이상, 팟캣 오~이지였습니다!"
-_BRAND_RE = re.compile(r"이상,\s*팟캣\s*오~?이지였습니다!?")
+BRAND_END = "이상, 팟캐스트 오~이지였습니다!"
+_BRAND_RE = re.compile(r"이상,\s*팟캐스트\s*오~?이지였습니다!?")
 
 
 def normalize_script_ending(turns: list[dict], log=print) -> list[dict]:
-    """마지막 줄이 민재의 브랜드 마무리('이상, 팟캣 오~이지였습니다!')로 끝나도록 정리한다.
+    """마지막 줄이 민재의 브랜드 마무리('이상, 팟캐스트 오~이지였습니다!')로 끝나도록 정리한다.
 
     모델이 브랜드 문구를 수진 등 앞 턴에서 말하거나 뒤에 다른 대사를 덧붙이는 경우를 고친다.
     """
@@ -292,7 +292,7 @@ def build_script_outline(items: list[dict], pc: int | None = None, pl: int | Non
         return [sanitize_typos(str(s)) for s in (r.get("summary_kr_3lines") or r.get("summary") or []) if str(s).strip()]
 
     specs: list[str] = []
-    specs.append("인사: 날짜·요일과 함께 '개발자 출근길 5분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요.'를 말한다.")
+    specs.append("인사: 날짜·요일과 함께 '개발자 출근길 5분 브리핑, 팟캐스트 오~이지입니다. 저는 수진이고요.'를 말한다.")
     specs.append(f"오늘 목차: 변경·종료 {len(change)}건" + (f", 신규 출시 {len(launch)}건" if launch else "")
                  + ". 변경·종료부터 먼저 보고 신규는 뒤에 소개한다는 흐름을 말한다.")
     for r in change:
@@ -335,7 +335,7 @@ def build_script_outline(items: list[dict], pc: int | None = None, pl: int | Non
                 steps = [steps[0], f"가격·한도 같은 구체 사실과 써볼지 판단 포인트: {steps[1].split(': ', 1)[-1]} {action}"]
             specs.extend(steps[:pl])
     specs.append("마무리: 오늘 핵심을 한 줄로 정리하고 내일 아침에 다시 찾아오겠다는 인사를 한다.")
-    specs.append("마지막 인사: '이상, 팟캣 오~이지였습니다!'")
+    specs.append("마지막 인사: '이상, 팟캐스트 오~이지였습니다!'")
 
     if len(specs) % 2 == 1:
         specs.append("짧은 여운 한 마디: 오늘 챙길 일을 다시 한 번 응원하며 마무리한다.")

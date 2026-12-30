@@ -1657,7 +1657,7 @@ def rebuild_index_and_feed(docs: Path, site_url: str, now: datetime) -> None:
         "<h1>🛰 체인지레이더 KR 아카이브</h1>"
         '<p class="meta">매일 아침 3분, 이번에 깨지거나 돈이 바뀌는 LLM·에이전트 스택 변경만 한국어로.</p>'
         "<ul>" + "\n".join(rows) + "</ul>"
-        '<footer><a href="index.html">팟캣 오이지 홈</a> · <a href="feed.xml">RSS 2.0</a></footer></main></body></html>'
+        '<footer><a href="index.html">팟캐스트 오이지 홈</a> · <a href="feed.xml">RSS 2.0</a></footer></main></body></html>'
     )
     (docs / "archive.html").write_text(index_html, encoding="utf-8")
 

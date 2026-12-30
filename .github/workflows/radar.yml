@@ -97,7 +97,7 @@ jobs:
           TELEGRAM_ADMIN_CHAT_ID: ${{ secrets.TELEGRAM_ADMIN_CHAT_ID }}
           # 아카이브 공개 URL (Cloudflare Pages 주소, 선택)
           SITE_URL: ${{ vars.SITE_URL }}
-          # 2인 팟캐스트 오디오(팟캣 오이지) — 기본 켜짐, vars.AUDIO_ENABLED=false 로 끌 수 있음
+          # 2인 팟캐스트 오디오(팟캐스트 오이지) — 기본 켜짐, vars.AUDIO_ENABLED=false 로 끌 수 있음
           AUDIO_ENABLED: ${{ vars.AUDIO_ENABLED || 'true' }}
           GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL }}
         shell: bash
