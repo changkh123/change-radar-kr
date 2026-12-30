@@ -45,7 +45,8 @@ check("digest empty => 1 message", len(d_empty) == 1 and "기준을 넘는 변�
 
 # 4) select_digest: P0 urgent filter, deadline cap, confidence floor
 base = {"passed": True, "is_noise": False, "confidence": 0.9, "rule": {"source_weight": 3}, "deadline_soon": False,
-        "deadline": None, "days_left": None, "published": "2026-12-28", "grade": "P1", "title_ko": "t", "id": "a"}
+        "deadline": None, "days_left": None, "published": "2026-12-28", "grade": "P1", "title_ko": "t", "id": "a",
+        "severity": "breaking"}
 def mk(**kw):
     d = dict(base); d.update(kw); return d
 res = [
@@ -234,5 +235,117 @@ check("tts body: ko voices", svc[0]["voiceConfig"]["prebuiltVoiceConfig"]["voice
 check("tts body: AUDIO modality", body["generationConfig"]["responseModalities"] == ["AUDIO"])
 check("audio disabled skip", ag.generate_daily_audio(Path(tempfile.gettempdir()), sel2, m30, api_key="", enabled=False, log=lambda *a: None) is None)
 check("audio dry-run skip", ag.generate_daily_audio(Path(tempfile.gettempdir()), sel2, m30, api_key="k", dry_run=True, log=lambda *a: None) is None)
+
+# ── 11) 신규 출시(launch): 규칙 통과·가드·쿼터·순서 ───────────────────────────
+def mk_item(sid, title, body, release_feed=False):
+    return radar.Item(id=radar.make_id(sid, title), source_id=sid, source_name=sid, vendor="V",
+                      title=title, url="https://e.x/1",
+                      published=radar.datetime(2026, 12, 30, 0, 0, tzinfo=radar.UTC),
+                      body=body, tags=[], extra={}, release_feed=release_feed)
+
+check("severities include launch before noise", radar.SEVERITIES == ("breaking", "cost", "security", "feature", "launch", "noise"), radar.SEVERITIES)
+it_l = mk_item("together-changelog", "New serverless models",
+               "New model now available on serverless: deepseek-ai/DeepSeek-V4.1-Flash-1214. Pricing $0.24 input per 1M tokens.")
+ev_l = radar.evaluate_rules(it_l, rules, TODAY)
+check("launch: passes with concrete fact + strong source", ev_l["passed"] and ev_l["severity"] == "launch" and ev_l["grade"] == "P3",
+      (ev_l["status"], ev_l["reason"], ev_l["severity"], ev_l["grade"]))
+it_l_nofact = mk_item("together-changelog", "New model now available",
+                      "We are launching a new model, now available to everyone! It is amazing.")
+ev_nf = radar.evaluate_rules(it_l_nofact, rules, TODAY)
+check("launch guard: no concrete fact rejected", (not ev_nf["passed"]) and "구체 사실" in ev_nf["reason"], ev_nf["reason"])
+it_l_weak = mk_item("hada-news", "New model gpt-5.5 launched",
+                    "We are launching gpt-5.5 (gpt-5.5) now available with $1 pricing.")
+ev_wk = radar.evaluate_rules(it_l_weak, rules, TODAY)
+check("launch guard: low source weight rejected", (not ev_wk["passed"]) and "source_weight" in ev_wk["reason"], ev_wk["reason"])
+it_l_brk = mk_item("together-changelog", "New model launch with breaking change",
+                   "Launching gpt-5.5 now available. This is a breaking change: gpt-4o is no longer supported.")
+ev_brk = radar.evaluate_rules(it_l_brk, rules, TODAY)
+check("launch + breaking => breaking wins (change category first)", ev_brk["passed"] and ev_brk["severity"] == "breaking" and ev_brk["grade"] == "P1",
+      (ev_brk["severity"], ev_brk["grade"]))
+it_l_boiler = mk_item("vercel-ai-sdk-releases", "@ai-sdk/x@2.1.0",
+                      "Updated dependencies. New feature now available: streaming-utils 2.1", release_feed=True)
+ev_bp = radar.evaluate_rules(it_l_boiler, rules, TODAY)
+check("release feed boilerplate + launch only => noise", ev_bp["status"] == "noise", (ev_bp["status"], ev_bp["reason"]))
+it_l_mkt = mk_item("together-changelog", "Webinar: launching gpt-5.5 today",
+                   "Join our webinar about launching gpt-5.5, now available with $2 pricing.")
+ev_mkt = radar.evaluate_rules(it_l_mkt, rules, TODAY)
+check("hard noise (webinar) beats launch", ev_mkt["status"] == "noise", ev_mkt["reason"])
+
+# launch 친화 키워드(now accepts)도 잡히는지
+it_l_webrtc = mk_item("together-changelog", "WebRTC for realtime speech-to-text",
+                      "Realtime transcription and text-to-speech now accept WebRTC connections; client secret for each session.")
+cat_l = radar.evaluate_rules(it_l_webrtc, rules, TODAY)["categories"]
+check("launch pattern: 'now accept' hits launch", "launch" in cat_l, cat_l)
+
+# select_digest: 변경 5 + 신규 4, 변경 먼저·신규 마지막, 총 9건 상한
+def mk_launch(i, **kw):
+    d = mk(id=f"L{i}", grade="P3", severity="launch", published=f"2026-12-2{0 + i % 8}", rule={"source_weight": 2})
+    d.update(kw)
+    return d
+mix = [mk(id=f"C{i}", grade="P1", published="2026-12-28", rule={"source_weight": 3}) for i in range(7)]
+mix += [mk_launch(i) for i in range(6)]
+sel_mix = radar.select_digest(mix, rules, "digest")
+ids_mix = [s["id"] for s in sel_mix]
+chg_n = sum(1 for s in sel_mix if s["severity"] != "launch")
+lch_n = sum(1 for s in sel_mix if s["severity"] == "launch")
+check("select launch: total <= 9", len(sel_mix) <= 9, ids_mix)
+check("select launch: change cap 5, launch cap 4", chg_n == 5 and lch_n == 4, (chg_n, lch_n, ids_mix))
+check("select launch: all change items before launch", ids_mix[:5] == [f"C{i}" for i in range(5)] and all(x.startswith("L") for x in ids_mix[5:]), ids_mix)
+few_launch = radar.select_digest(mix[:2] + [mk_launch(i) for i in range(6)], rules, "digest")
+check("select launch: 2 change + 4 launch = 6", len(few_launch) == 6 and sum(1 for s in few_launch if s["severity"] == "launch") == 4,
+      [s["id"] for s in few_launch])
+mix_u = mix + [mk_launch(99, grade="P0", deadline="2027-01-01", days_left=3, deadline_soon=True)]
+sel_um = radar.select_digest(mix_u, rules, "urgent")
+check("urgent: launch excluded", all(s["severity"] != "launch" for s in sel_um), [s["id"] for s in sel_um])
+
+# apply_llm_output: launch => grade P3, action_required False (LLM이 true를 줘도)
+cand_nondep = {**cand, "structured_deprecation": False}
+raw_lch = {"id": "x1", "severity": "launch", "action_required": True, "deadline": None,
+           "affected": ["deepseek-ai/DeepSeek-V4.1-Flash-1214"], "replacement": None,
+           "title_ko": "Together AI: DeepSeek-V4.1-Flash-1214 서버리스 출시", "summary_kr_3lines": ["a", "b"],
+           "impact_kr": "i", "action_kr": "a", "confidence": 0.9, "source_url": "x", "is_noise": False}
+m_lch = radar.apply_llm_output(cand_nondep, dict(raw_lch, _provider="gemini"), rules, TODAY)
+check("llm launch: grade P3", m_lch["grade"] == "P3", m_lch["grade"])
+check("llm launch: action_required forced false", m_lch["action_required"] is False, m_lch["action_required"])
+check("archive_data: launch label", ad._severity_label("launch") == "신규 출시", ad._severity_label("launch"))
+
+# ── 12) 5분 대본: 턴 배분·outline 순서·TTS 분할 ─────────────────────────────
+check("plan turns: 5 change + 1 launch => (4, 3) = 28턴", ag._plan_turns(5, 1) == (4, 3), ag._plan_turns(5, 1))
+for c_n, l_n in ((5, 4), (7, 2), (1, 0), (2, 3), (9, 0)):
+    pc_, pl_ = ag._plan_turns(c_n, l_n)
+    tot_ = 2 + c_n * pc_ + ((1 + l_n * pl_) if l_n else 0) + 2
+    check(f"plan turns ({c_n},{l_n}): <=28 (outline이 홀수면 +1)", tot_ <= 28 and (tot_ >= 22 or pc_ >= 6 or pl_ >= 5), (pc_, pl_, tot_))
+
+digest_mix = (
+    [{"severity": "breaking", "title_ko": f"변경{i} 종료", "summary_kr_3lines": ["s1", "s2", "s3"],
+      "impact_kr": "영향", "action_kr": "할 일", "deadline": "2027-01-14", "days_left": 15} for i in range(5)]
+    + [{"severity": "launch", "title_ko": "신규 모델 출시", "summary_kr_3lines": ["가격 $0.24"],
+        "impact_kr": "영향", "action_kr": "써보세요", "deadline": None, "days_left": None}]
+)
+outline = ag.build_script_outline(digest_mix)
+check("outline: 28 turns", len(outline) == 28, len(outline))
+check("outline: starts 수진, ends 민재", outline[0].startswith("1. 수진:") and outline[-1].startswith("28. 민재:"), (outline[0][:12], outline[-1][:12]))
+first_launch_idx = next(i for i, l in enumerate(outline) if "[신규 출시]" in l)
+last_change_idx = max(i for i, l in enumerate(outline) if "[변경·종료]" in l)
+check("outline: change items before launch items", last_change_idx < first_launch_idx, (last_change_idx, first_launch_idx))
+check("outline: transition line exists before launch", any("전환 멘트" in l for l in outline[last_change_idx + 1:first_launch_idx + 1]), outline[first_launch_idx - 1])
+check("outline: brand instruction present", "5분 브리핑" in outline[0] and "팟캣 오~이지" in outline[-1], outline[0][:60])
+sp_out = ag.build_script_outline([d for d in digest_mix if d["severity"] == "breaking"])
+check("outline: no launch => no transition/launch line", not any("[신규 출시]" in l for l in sp_out) and not any("전환 멘트" in l for l in sp_out), sp_out[-3:])
+
+pl_json = json.loads(ag.build_script_payload(digest_mix, "2026-12-30", "수"))
+check("script payload: outline attached & 28 lines", len(pl_json.get("outline") or []) == 28, len(pl_json.get("outline") or []))
+check("script payload: section marks change/launch", pl_json["items"][0]["section"] == "변경·종료" and pl_json["items"][-1]["section"].startswith("신규 출시"),
+      (pl_json["items"][0]["section"], pl_json["items"][-1]["section"]))
+check("script prompt: 5분·순서 규칙 포함", "5분 브리핑" in ag.SCRIPT_SYSTEM_PROMPT and "outline" in ag.SCRIPT_SYSTEM_PROMPT and "launch" in ag.SCRIPT_SYSTEM_PROMPT)
+
+long_turns = [{"speaker": "수진" if i % 2 == 0 else "민재", "text": "가" * 120} for i in range(28)]
+chunks_t = ag.split_turns_for_tts(long_turns, 1300)
+check("tts split: >1 chunk", len(chunks_t) == 3, [len(c) for c in chunks_t])
+check("tts split: each <= 1300 chars", all(sum(len(t["text"]) for t in c) <= 1300 for c in chunks_t), [sum(len(t["text"]) for t in c) for c in chunks_t])
+check("tts split: all turns preserved in order", [t["text"] for c in chunks_t for t in c] == [t["text"] for t in long_turns])
+short_turns = [{"speaker": "수진", "text": "짧은 대본"}] * 3
+check("tts split: short => 1 chunk", len(ag.split_turns_for_tts(short_turns, 1300)) == 1)
+check("mp3 bitrate constant = 48k", ag.MP3_BITRATE == "48k", ag.MP3_BITRATE)
 
 print("\nALL TESTS PASSED")

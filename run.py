@@ -70,7 +70,7 @@ WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
 MONTHS = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
 MONTHS.update({m.lower(): i for i, m in enumerate(calendar.month_abbr) if m})
 
-SEVERITIES = ("breaking", "cost", "security", "feature", "noise")
+SEVERITIES = ("breaking", "cost", "security", "feature", "launch", "noise")
 
 NS_ATOM = "{http://www.w3.org/2005/Atom}"
 NS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
@@ -856,7 +856,7 @@ def evaluate_rules(item: Item, rules: dict, today: date) -> dict:
     boilerplate = _match_patterns(noise_cfg.get("release_boilerplate_patterns", []), text, limit=2)
 
     cat_sev = cfg["grades"].get("category_severity", {}) or {}
-    sev_rank = {"security": 0, "breaking": 1, "cost": 2, "feature": 3}
+    sev_rank = {"security": 0, "breaking": 1, "cost": 2, "feature": 3, "launch": 4}
 
     # 구조화된 디프리케이션(디프리케이션 표에서 직접 뽑은 항목)
     extra = item.extra or {}
@@ -867,22 +867,44 @@ def evaluate_rules(item: Item, rules: dict, today: date) -> dict:
         cat_hits.setdefault("deprecation", ["structured deprecation table"])
         cat_weights.setdefault("deprecation", int(cfg["keywords"]["deprecation"]["weight"]))
 
+    # ── 신규 출시(launch) 단독 히트 판정 ──
+    # 변경 카테고리(breaking·cost·security·feature 계열)가 하나도 없고 launch만 걸린 경우에는
+    # ① source_weight >= launch_guard.min_source_weight ② 구체 사실(fact_patterns) 중 하나를 요구한다.
+    # 점수는 약한 신호 페널티 없이 source_weight + launch 가중치로 계산하고 launch_min_score와 비교한다.
+    only_launch = bool(cat_hits) and set(cat_hits.keys()) == {"launch"}
+    strong_cats = [c for c in cat_hits if c != "launch"]
+
     # ── 판정 ──
     status = "passed"
     reason = ""
     if hard_noise and "security" not in cat_hits and "deprecation" not in cat_hits and "breaking" not in cat_hits:
         status, reason = "noise", f"하드 노이즈: {', '.join(hard_noise)}"
-    elif item.release_feed and boilerplate and not cat_hits:
+    elif item.release_feed and boilerplate and not strong_cats:
         status, reason = "noise", f"릴리스 보일러플레이트: {', '.join(boilerplate)}"
     elif not cat_hits:
         status, reason = "weak_only", (f"약한 신호만: {', '.join(weak_hits)}" if weak_hits else "강한 신호 없음")
+    elif only_launch:
+        guard = cfg.get("launch_guard", {}) or {}
+        w_min = int(guard.get("min_source_weight", 2))
+        fact_hits = _match_patterns(guard.get("fact_patterns", []), text, limit=2)
+        score = w_source + cat_weights.get("launch", 0)
+        min_score = int(cfg.get("limits", {}).get("launch_min_score", 5))
+        if w_source < w_min:
+            status, reason = "below_threshold", f"신규 출시 가드: source_weight {w_source} < {w_min}"
+        elif not fact_hits:
+            status, reason = "below_threshold", "신규 출시 가드: 구체 사실(모델 ID·버전·가격·날짜·파라미터) 없음"
+        elif score < min_score:
+            status, reason = "below_threshold", f"점수 {score} < {min_score} (launch_min_score)"
     else:
         score = w_source + sum(cat_weights.values()) + (int((cfg.get("weak_signals") or {}).get("weight", -1)) if weak_hits else 0)
         min_score = int(cfg.get("limits", {}).get("min_score", 5))
         if score < min_score:
             status, reason = "below_threshold", f"점수 {score} < {min_score}"
 
-    score = w_source + sum(cat_weights.values()) + (int((cfg.get("weak_signals") or {}).get("weight", -1)) if weak_hits else 0)
+    if only_launch:
+        score = w_source + cat_weights.get("launch", 0)
+    else:
+        score = w_source + sum(cat_weights.values()) + (int((cfg.get("weak_signals") or {}).get("weight", -1)) if weak_hits else 0)
 
     # severity
     if cat_hits:
@@ -959,6 +981,7 @@ IMPACT_BY_SEV = {
     "cost": "요금 계산·예산 알림·재시도 설정이 실제 과금·한도와 달라질 수 있습니다.",
     "feature": "기본값·권한·버전이 바뀌는 변경입니다. 사용 중인 SDK·CLI 버전에 따라 영향이 다릅니다.",
     "security": "보안 공지입니다. 영향 범위와 패치 버전을 바로 확인해야 합니다.",
+    "launch": "지금 쓰는 스택에 바로 쓸 수 있는 신규 출시입니다. 직접 영향은 제한적일 수 있습니다.",
     "noise": "직접 영향은 제한적입니다.",
 }
 ACTION_BY_SEV = {
@@ -966,6 +989,7 @@ ACTION_BY_SEV = {
     "cost": "요금·한도 계산 로직과 알림 임계값을 새 기준으로 갱신하세요.",
     "feature": "원문 변경 항목을 확인하고 필요하면 설정·버전을 고정하세요.",
     "security": "패치 버전으로 업데이트하고 영향받는 키·엔드포인트를 점검하세요.",
+    "launch": "출시 내용·가격·한도를 원문에서 확인하고 써볼지 판단해 보세요.",
     "noise": "조치가 필요하지 않습니다.",
 }
 
@@ -1206,11 +1230,22 @@ class LLMClassifier:
                 "contents": [{"role": "user", "parts": [{"text": user_payload}]}],
                 "generationConfig": gen_cfg,
             }
-            try:
-                r = requests.post(url, params={"key": self.gemini_key}, json=body, timeout=self.timeout)
-                self.calls += 1
-            except requests.RequestException as e:
-                last_err = e
+            r = None
+            for attempt in range(3):
+                try:
+                    r = requests.post(url, params={"key": self.gemini_key}, json=body, timeout=self.timeout)
+                    self.calls += 1
+                except requests.RequestException as e:
+                    last_err = e
+                    r = None
+                    break
+                if r.status_code in (500, 502, 503) and attempt < 2 and self._budget_ok():
+                    # 일시적 과부하(무료 등급에서 잦음) — 잠깐 쉬었다 같은 모델로 재시도
+                    last_err = RuntimeError(f"gemini HTTP {r.status_code}: {r.text[:200]}")
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
+            if r is None:
                 break
             if r.status_code == 404:
                 last_err = RuntimeError(f"gemini model not found: {model}")
@@ -1335,7 +1370,7 @@ def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
         raise ValueError("confidence 가 숫자가 아님")
     conf = max(0.0, min(1.0, conf))
     is_noise = bool(raw.get("is_noise")) or sev == "noise"
-    if cand.get("structured_deprecation") and sev in ("noise", "feature"):
+    if cand.get("structured_deprecation") and sev in ("noise", "feature", "launch"):
         # 디프리케이션 표에서 직접 뽑은 항목은 표가 근거이므로 breaking 으로 보정(노이즈 판정 무시)
         sev = "breaking"
         is_noise = False
@@ -1358,11 +1393,13 @@ def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
     affected = [clean(a) for a in affected if clean(a)][:8]
     replacement = clean(raw.get("replacement")) or None
 
+    # 신규 출시(launch)는 정보성 — action_required 기본 false(LLM이 true로 줘도 false로 둔다)
+    action_required = False if sev == "launch" else bool(raw.get("action_required", sev in ("breaking", "security", "cost")))
     out = dict(cand)
     out.update({
         "severity": sev,
         "grade": grade,
-        "action_required": bool(raw.get("action_required", sev in ("breaking", "security", "cost"))),
+        "action_required": action_required,
         "deadline": deadline_d.isoformat() if deadline_d else None,
         "days_left": days_left,
         "affected": affected,
@@ -1381,7 +1418,7 @@ def apply_llm_output(cand: dict, raw: dict, rules: dict, today: date) -> dict:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 선별 (P0~P3, 최대 5건, 디데이 임박 상한 3건)
+# 선별 — 변경·종료(최대 5건) 먼저 + 신규 출시(최대 4건) 마지막, 총 최대 9건
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _pub_ord(r: dict) -> int:
@@ -1398,12 +1435,18 @@ def _src_weight(r: dict) -> int:
         return 0
 
 
+def _is_launch(r: dict) -> bool:
+    return str(r.get("severity") or "").lower() == "launch"
+
+
 def select_digest(results: list[dict], rules: dict, mode: str) -> list[dict]:
     limits = rules["limits"]
     order = rules["grades"].get("order") or ["P0", "P1", "P2", "P3"]
     rank = {g: i for i, g in enumerate(order)}
     min_conf = float(limits.get("min_confidence", 0.6))
-    max_items = int(limits.get("max_digest_items", 5))
+    max_items = int(limits.get("max_digest_items", 9))
+    max_change = int(limits.get("max_change_items", 5))
+    max_launch = int(limits.get("max_launch_items", 4))
     max_deadline = int(limits.get("max_deadline_items", 3))
 
     qual = [r for r in results
@@ -1411,37 +1454,44 @@ def select_digest(results: list[dict], rules: dict, mode: str) -> list[dict]:
             and r.get("grade") in rank]
     if mode == "urgent":
         only = set((rules.get("delivery") or {}).get("urgent_only_grades") or ["P0"])
-        qual = [r for r in qual if r.get("grade") in only]
+        qual = [r for r in qual if r.get("grade") in only and not _is_launch(r)]
 
     def dkey(r: dict) -> str:
         return r.get("deadline") or "9999-12-31"
 
-    p0 = sorted([r for r in qual if r["grade"] == "P0"], key=lambda r: (dkey(r), -float(r["confidence"])))
+    p0 = sorted([r for r in qual if r["grade"] == "P0" and not _is_launch(r)],
+                key=lambda r: (dkey(r), -float(r["confidence"])))
     if mode == "urgent":
         return p0[:max_items]
 
-    rest = [r for r in qual if r["grade"] != "P0"]
+    # ── 변경·종료 풀 (launch 제외) — 기존 로직 그대로, 상한 max_change(5) ──
+    change_pool = [r for r in qual if not _is_launch(r)]
+    rest = [r for r in change_pool if r["grade"] != "P0"]
     deadline_pool = sorted([r for r in rest if r.get("deadline_soon")],
                            key=lambda r: (dkey(r), -float(r["confidence"])))
     new_pool = [r for r in rest if not r.get("deadline_soon")]
     new_pool.sort(key=lambda r: (rank.get(r["grade"], 9), -_pub_ord(r), -_src_weight(r), -float(r["confidence"])))
 
-    selected = list(p0[:max_items])
-    remaining = max_items - len(selected)
-    if remaining <= 0:
-        return selected
-    reserve = min(len(deadline_pool), min(max_deadline, remaining))
-    new_take = new_pool[:max(0, remaining - reserve)]
-    selected += new_take
-    remaining = max_items - len(selected)
-    deadline_take = deadline_pool[:min(max_deadline, remaining)]
-    selected += deadline_take
+    selected = list(p0[:max_change])
+    remaining = max_change - len(selected)
+    if remaining > 0:
+        reserve = min(len(deadline_pool), min(max_deadline, remaining))
+        new_take = new_pool[:max(0, remaining - reserve)]
+        selected += new_take
+        remaining = max_change - len(selected)
+        deadline_take = deadline_pool[:min(max_deadline, remaining)]
+        selected += deadline_take
 
-    # 표시 순서: 등급 → 새 변경 먼저 → 마감 임박(마감일 빠른 순) → 최신순
+    # ── 신규 출시 풀 — 최신 published → source_weight → confidence, 최대 max_launch(4) ──
+    launch_pool = [r for r in qual if _is_launch(r)]
+    launch_pool.sort(key=lambda r: (-_pub_ord(r), -_src_weight(r), -float(r["confidence"])))
+    launch_take = launch_pool[:min(max_launch, max(0, max_items - len(selected)))]
+
+    # 표시 순서: 변경·종료가 항상 먼저(등급 → 새 변경 먼저 → 마감 임박 → 최신순), 신규 출시는 마지막.
     def disp_key(r: dict):
-        return (rank.get(r["grade"], 9), 1 if r.get("deadline_soon") else 0,
+        return (1 if _is_launch(r) else 0, rank.get(r["grade"], 9), 1 if r.get("deadline_soon") else 0,
                 dkey(r), -_pub_ord(r), -_src_weight(r), -float(r["confidence"]))
-    return sorted(selected, key=disp_key)
+    return sorted(selected + launch_take, key=disp_key)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

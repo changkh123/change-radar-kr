@@ -2,11 +2,12 @@
 # ---------------------------------------------------------------------------
 # 파이프라인: ① 수집 → ② 중복 제거(state/seen.json) → ③ 규칙 필터(이 파일)
 #             → ④ LLM 분류·한국어 요약(prompt.md, 없으면 규칙 프리뷰)
-#             → ⑤ P0~P3 선별(최대 5건) → ⑥ Telegram HTML 발송 → ⑦ docs/ 아카이브
+#             → ⑤ P0~P3 선별(변경·종료 최대 5건 먼저 + 신규 출시 최대 4건 마지막 = 최대 9건)
+#             → ⑥ Telegram HTML 발송 → ⑦ docs/ 아카이브
 # 정규식은 Python re(대소문자 무시)로 평가한다. YAML 단일 따옴표 안에서는 백슬래시를 그대로 쓴다.
 # ---------------------------------------------------------------------------
 version: 1
-updated: "2026-12-29"
+updated: "2026-12-30"
 
 # ── 수집·기간 창 ───────────────────────────────────────────────────────────
 window:
@@ -22,10 +23,13 @@ window:
 # ── 개수·예산 상한 ─────────────────────────────────────────────────────────
 limits:
   max_candidates_per_run: 25     # LLM에 넣을 최대 후보 수(비용·호출 예산 보호)
-  max_digest_items: 5             # 최종 다이제스트 최대 건수
-  max_deadline_items: 3           # 그중 '디데이 임박(디프리케이션 페이지)' 항목 상한 → 새 변경에 자리를 남긴다
+  max_digest_items: 9             # 최종 다이제스트 최대 건수(변경 5 + 신규 4)
+  max_change_items: 5             # 그중 변경·종료(브레이킹·보안·비용·실무 변경) 최대 건수 — 항상 먼저 표시
+  max_launch_items: 4             # 신규 출시(launch) 최대 건수 — 항상 마지막에 표시
+  max_deadline_items: 3           # 변경 풀 안에서 '디데이 임박(디프리케이션 페이지)' 항목 상한 → 새 변경에 자리를 남긴다
   min_confidence: 0.6             # confidence 하한(미달이면 버림 — 오탐이 신뢰를 깬다)
   min_score: 5                    # 규칙 점수 하한(소스 가중치 + 키워드 가중치 합)
+  launch_min_score: 5             # 신규 출시 단독 히트 전용 문턱(약한 신호 페널티 없이 계산)
   max_body_chars_llm: 1200        # LLM에 보내는 항목당 본문 최대 길이(문자)
   max_body_chars_llm_groq: 600    # Groq 폴백(8K TPM)에서는 더 짧게
   llm_batch_size: 4               # 한 번의 LLM 호출에 넣는 항목 수(4~5건)
@@ -187,8 +191,46 @@ keywords:
       - '\b\d+\.0\.0\b'
       - '\bbreaking release\b'
 
+  # 신규 출시 — 공식 발표된 신모델·API·기능·SDK 출시. 변경 카테고리가 하나도 없고 launch만 걸린
+  # 항목은 launch_guard(구체 사실 + source_weight 기준)를 통과해야 후보가 된다.
+  launch:
+    weight: 3
+    grade: P3
+    label: "신규 출시"
+    patterns:
+      - '\bnew (model|models|api|sdk|feature|features|tool|tools|endpoint|endpoints|capability|capabilities|service|plan|tier)\b'
+      - '\blaunch(ed|es|ing)?\b'
+      - '\bintroduc(ed|es|ing)\b'
+      - '\breleas(ed|es|ing)\b'
+      - '\bnow available\b'
+      - '\bgenerally available\b'
+      - '\bin (public )?ga\b'
+      - '\b(now )?supports?\b'
+      - '\badds? support\b'
+      - '\bnow (accepts?|allows?|offers?)\b'
+      - '\bships? (today|with|now)\b'
+      - '\bavailable (today|now|to all)\b'
+
+# ── 신규 출시(launch) 품질 가드 ────────────────────────────────────────────
+# launch만 히트한 항목(다른 변경 카테고리 없음)은 아래를 모두 만족해야 후보가 된다.
+#   1) source_weight >= min_source_weight (커뮤니티·릴리스 피드 보일러플레이트 컷)
+#   2) 본문·제목에 구체 사실(fact_patterns: 버전 붙은 모델 ID, x.y 버전, $ 가격, 날짜,
+#      엔드포인트/파라미터명) 중 하나 이상
+# 마케팅·웨비나·채용·논문·커뮤니티는 hard_noise 규칙으로 그대로 제외된다.
+launch_guard:
+  min_source_weight: 2
+  fact_patterns:
+    - '\b(?:gpt|claude|gemini|imagen|veo|glm|deepseek|qwen|llama|mistral|grok|kimi|minimax|nova|sonnet|opus|haiku|gemma|phi)[-_][a-z0-9][a-z0-9._\-]*'
+    - '\bv?\d+\.\d+(?:\.\d+)?\b'
+    - '(?:\$|usd ?)\d+(?:\.\d+)?'
+    - '\b20\d{2}-\d{2}-\d{2}\b'
+    - '\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s+20\d{2}\b'
+    - '\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b'
+    - '\b(?:GET|POST|PUT|DELETE|PATCH)\s+/(?:v\d|api)[a-z0-9/_\-{}]*'
+
 # ── 약한 신호 (단독으로는 후보가 되지 않음, 점수만 깎음) ────────────────────
 # '신기능 출시·베타·프리뷰'는 날짜 걸린 마감·비용·보안·파괴적 변경이 없으면 기본 제외.
+# 단, launch만 히트한 항목은 약한 신호 페널티 없이 launch_min_score·launch_guard로 판정한다.
 weak_signals:
   weight: -1
   patterns:
@@ -238,12 +280,13 @@ grades:
     P0: "보안 공지·취약점(CVE) 또는 셧다운까지 7일 이하 — 즉시(긴급 스캔에서도 발송)"
     P1: "브레이킹·디프리케이션(마감일 명시, 디데이 8~45일 이내 포함)"
     P2: "가격·무료 티어·레이트리밋 변경"
-    P3: "실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)"
+    P3: "실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)과 구체 사실이 있는 신규 출시(launch)"
   severity_to_grade:
     security: P0
     breaking: P1
     cost: P2
     feature: P3
+    launch: P3
   shutdown_p0_days: 7          # 셧다운 D-day ≤ 7 이면 P0
   # severity(영문 enum) → 한국어 표기
   severity_ko:
@@ -251,6 +294,7 @@ grades:
     breaking: "브레이킹·디프리케이션"
     cost: "비용·한도"
     feature: "실무 변경"
+    launch: "신규 출시"
   # 카테고리 → severity 매핑(규칙 프리뷰용)
   category_severity:
     security: security
@@ -261,6 +305,7 @@ grades:
     default_change: feature
     permission_change: feature
     sdk_major: feature
+    launch: launch
 
 # ── 발송 설정 ───────────────────────────────────────────────────────────────
 delivery:

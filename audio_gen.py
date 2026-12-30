@@ -4,10 +4,10 @@
 팟캣 오이지 · Podcat Oh Easy — 매일 자동 2인 팟캐스트 오디오 생성.
 
 흐름:
-  1) 오늘 선별된 다이제스트 항목 → Gemini Flash-Lite 로 수진·민재 2인 대본 생성
+  1) 오늘 선별된 다이제스트 항목(변경·종료 먼저, 신규 출시 마지막) → Gemini Flash-Lite 로 수진·민재 2인 대본 생성(5분 분량)
   2) 대본 표기 오류 교정(gpt-opus-... → claude-opus-..., 인프런스 → 인퍼런스)
-  3) Gemini TTS(gemini-3.8-flash-tts / flash-lite) 멀티스피커 합성 → WAV
-  4) ffmpeg 로 mono 24 kHz 64 kbps MP3 인코딩 → docs/audio/YYYY-MM-DD.mp3
+  3) 대본을 턴 경계에서 ~1,300자 조각으로 나눠 Gemini TTS(gemini-3.8-flash-tts / flash-lite) 멀티스피커 합성 → 조각을 이어 붙여 WAV
+  4) ffmpeg 로 mono 24 kHz 48 kbps MP3 인코딩 → docs/audio/YYYY-MM-DD.mp3
   5) docs/audio/YYYY-MM-DD.txt 대본 + docs/audio/index.json 갱신
 
 모든 실패는 예외로 올려서 호출자(run.py)가 try/except 로 감싸 다이제스트·알림은 절대
@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -54,20 +55,33 @@ DEFAULT_SCRIPT_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemi
 TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "").strip()
 
 SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟캣 오이지 · Podcat Oh Easy」의 대본 작가다.
-두 진행자 수진(여성)과 민재(남성)가 매일 아침 개발자 출근길용 '2분 브리핑'을 진행한다.
+두 진행자 수진(여성)과 민재(남성)가 매일 아침 개발자 출근길용 '5분 브리핑'을 진행한다.
 
 규칙:
 - 출력은 오직 대본만. 제목·설명·마크다운·코드블록·번호를 붙이지 않는다.
-- 각 줄은 `수진: ...` 또는 `민재: ...` 형식으로 시작하고, 두 사람이 번갈아 말한다(총 10~12턴).
-- 첫 줄(수진)은 인사와 함께 반드시 `2분 브리핑`과 `팟캣 오~이지`를 말한다.
-  예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 2분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요."
-- 마지막 줄(민재)은 반드시 "이상, 팟캣 오~이지였습니다!"로 끝낸다.
-- 분량은 사람이 말해서 약 120~150초(한국어 900~1,050자, 절대 1,100자를 넘기지 않는다)에 맞춘다.
-- 선별된 모든 항목을 다루되, 각 항목의 핵심(무엇이 바뀌는지, 언제인지/며칠 남았는지, 지금 할 일)을 빠뜨리지 않는다.
+- 각 줄은 `수진: ...` 또는 `민재: ...` 형식으로 시작하고, 두 사람이 번갈아 말한다(총 22~28턴).
+- 입력 JSON의 `outline`은 이 대본의 턴별 골격이다(각 줄 `번호. 화자: 지시`). outline과 정확히 같은 수·순서·화자로, 각 줄의 지시 내용을 80~110자의 자연스러운 두세 문장으로 풀어 쓴다. outline에 없는 항목을 더하거나 순서·화자를 바꾸지 않는다.
+  · outline이 비어 있을 때만 아래 턴 배분 공식을 따른다.
+- 첫 줄(수진)은 인사와 함께 반드시 `5분 브리핑`과 `팟캣 오~이지`를 말한다.
+  예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 5분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요."
+- 마지막 두 줄은 짧은 마무리 인사("내일 아침에 또 찾아오겠습니다" 등) 뒤에, 마지막 줄(민재)이 반드시 "이상, 팟캣 오~이지였습니다!"로 끝낸다.
+- 분량은 사람이 말해서 약 4분 30초~5분 30초(한국어 2,100~2,500자, 절대 2,600자를 넘기지 않는다)에 맞춘다.
+  · 항목이 6건 안팎이면 각 변경 항목은 수진·민재가 두 번씩 주고받는 4턴 내외, 각 신규 항목은 2~3턴으로 다뤄 전체 22~28턴을 채워 2,100자를 넘긴다.
+  · 턴 배분 공식: 인사 2턴 + 변경·종료 항목당 3~4턴 + (신규 항목이 있으면) 전환 1턴 + 신규 항목당 2~3턴 + 마무리 2턴 = 22~28턴.
+  · 한 턴은 두 문장 안팎, 70~100자로 충분히 풀어 말한다(너무 짧게 끊지 않는다). 짧으면 각 항목의 배경·영향·체크포인트를 보태서 채우고, 2,500자를 넘지 않게 한다.
+- 순서 규칙(반드시 지킨다):
+  ① 입력 items는 변경·종료 항목이 먼저, `category`가 `launch`(신규 출시)인 항목이 뒤에 온다. 입력 순서를 그대로 따라간다.
+  ② 먼저 변경·종료·비용·보안·실무 변경 항목들을 등급·마감 순으로 다룬다. 각 항목의 핵심(무엇이 바뀌는지, 언제인지/며칠 남았는지, 지금 할 일)을 빠뜨리지 않는다.
+  ③ 변경 항목을 다 말한 뒤, "이제 새로 나온 것도 볼게요" 같은 자연스러운 전환 멘트로 `category`가 `launch`(또는 `신규 출시`)인 항목들을 소개한다. 신규 항목은 무엇이 나왔는지, 가격·한도·컨텍스트·지원 범위 같은 구체 사실, 써볼지 판단할 포인트를 짧게 짚는다.
+  ④ 신규 출시 항목이 없으면 전환 멘트 없이 변경 항목만으로 자연스럽게 마무리한다. 변경 항목이 없고 신규만 있으면 인사 뒤 바로 신규 항목 본론으로 간다.
+- 선별된 모든 항목을 한 번씩은 다룬다(빠뜨리지 않는다).
 - 모델 ID·엔드포인트·파라미터·버전은 입력 데이터의 표기를 그대로 복사한다. 대소문자·하이픈·숫자를 바꾸지 말 것.
   (예: claude-opus-4-5-20251101, gpt-realtime-2.1, gpt-5.5-cyber-preview, GLM-5.3)
 - 날짜·금액은 자연스럽게 풀어 말한다(2027-01-20 → 1월 20일, D-21 → 21일 뒤 / 21일 남음, $9 → 9달러).
   단, 모델 ID 안의 숫자는 절대 번역하지 않는다.
+- 날짜는 입력의 `deadline`과 `summary`에 적힌 날짜를 그대로 옮겨 말하고, `days_left`와 날짜를 다시 계산하지 않는다.
+  (예: deadline 2027-01-20, days_left 21 → "1월 20일, 21일 뒤")
+- 개수·버전은 '13종', '총 8개'처럼 짧은 수 앞에서만 숫자로 쓰고, '열세 종'처럼 한글 수사로 풀어 쓰지 않는다.
 - 과장·광고성 형용사 금지. 사실만 간결하고 친근한 존댓말로 말한다.
 - 필요할 때만 문장 중간에 `<short pause>` 또는 `<laugh>` 같은 꺾쇠 태그를 전체 1~2개만 넣는다.
 """
@@ -116,10 +130,12 @@ def clean_script(turns: list[dict], context_text: str = "", log=print) -> list[d
 def build_script_user_payload(items: list[dict], date_iso: str, weekday_ko: str) -> str:
     brief = []
     for i, r in enumerate(items, 1):
+        sev = str(r.get("severity") or "").lower()
         brief.append({
             "no": i,
+            "section": "신규 출시(launch)" if sev == "launch" else "변경·종료",
             "priority": r.get("grade") or r.get("priority") or "",
-            "category": r.get("severity") or "",
+            "category": sev,
             "source": r.get("source_name") or r.get("source") or "",
             "title": sanitize_typos(str(r.get("title_ko") or r.get("title") or "")),
             "summary": [sanitize_typos(str(s)) for s in (r.get("summary_kr_3lines") or r.get("summary") or [])],
@@ -145,20 +161,27 @@ def request_script(payload: str, api_key: str, models: list[str], timeout: int =
         body = {
             "systemInstruction": {"parts": [{"text": SCRIPT_SYSTEM_PROMPT}]},
             "contents": [{"role": "user", "parts": [{"text": payload}]}],
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 2400},
+            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 8000},
         }
         try:
             r = requests.post(url, params={"key": api_key}, json=body, timeout=timeout)
         except requests.RequestException as e:
             last_err = e
             continue
+        if r.status_code in (429, 500, 502, 503):
+            # 무료 등급 일시 과부하 — 잠깐 쉬었다 같은 모델로 1회 더 시도
+            last_err = RuntimeError(f"script HTTP {r.status_code}: {r.text[:200]}")
+            time.sleep(2.0)
+            try:
+                r = requests.post(url, params={"key": api_key}, json=body, timeout=timeout)
+            except requests.RequestException as e:
+                last_err = e
+                continue
         if r.status_code == 404:
             last_err = RuntimeError(f"script model not found: {model}")
             continue
         if r.status_code >= 400:
             last_err = RuntimeError(f"script HTTP {r.status_code}: {r.text[:200]}")
-            if r.status_code in (429, 500, 502, 503):
-                continue
             continue
         data = r.json()
         cands = data.get("candidates") or []
@@ -171,6 +194,185 @@ def request_script(payload: str, api_key: str, models: list[str], timeout: int =
             return turns, model
         last_err = RuntimeError(f"script too short from {model}: {len(turns)} turns")
     raise RuntimeError(f"대본 생성 실패: {last_err}")
+
+
+SCRIPT_MIN_CHARS = 2150   # 대본 목표 하한(발화 글자 수 기준 · 말로 약 4:30)
+SCRIPT_MAX_CHARS = 2600   # 대본 절대 상한(말로 약 5:30)
+SCRIPT_TARGET_CHARS = 2380
+SCRIPT_LENGTH_RETRIES = 2 # 분량이 범위 밖이면 최대 2번 더 요청
+
+
+def _turn_budget(payload: str) -> tuple[int, int, int, int]:
+    """payload(JSON)의 항목 수로 22~28턴 대본의 턴 배분을 계산한다.
+
+    반환: (변경 항목 수, 신규 항목 수, 변경 항목당 턴, 신규 항목당 턴). 총 턴 = 인사 2 + 변경×pc + (전환 1 + 신규×pl) + 마무리 2.
+    """
+    try:
+        items = json.loads(payload).get("items") or []
+    except Exception:
+        items = []
+    n_change = sum(1 for it in items if str(it.get("category") or "").lower() != "launch")
+    n_launch = sum(1 for it in items if str(it.get("category") or "").lower() == "launch")
+    if not items:
+        return 4, 1, 4, 3
+    base = 2 + 2 + (1 if n_launch else 0)
+    budget = max(8, 28 - base)
+    pc = 4 if n_change else 0
+    pl = 3 if n_launch else 0
+    while n_change * pc + n_launch * pl > budget:
+        if pc > 2 and n_change:
+            pc -= 1
+        elif pl > 2 and n_launch:
+            pl -= 1
+        else:
+            break
+    return n_change, n_launch, pc, pl
+
+
+def build_script_outline(items: list[dict], pc: int | None = None, pl: int | None = None) -> list[str]:
+    """대본 턴별 골격(`3. 수진: [변경·종료] ...`) — 모델이 턴 수·순서·분량을 지키도록 명시한다.
+
+    항상 변경·종료 항목 먼저, 신규 출시(launch) 항목은 전환 멘트 뒤에 온다. 마지막 턴은 민재.
+    """
+    change = [r for r in items if str(r.get("severity") or "").lower() != "launch"]
+    launch = [r for r in items if str(r.get("severity") or "").lower() == "launch"]
+    if pc is None or pl is None:
+        pc, pl = _plan_turns(len(change), len(launch))
+
+    def _title(r: dict) -> str:
+        return sanitize_typos(str(r.get("title_ko") or r.get("title") or ""))
+
+    def _summ(r: dict) -> list[str]:
+        return [sanitize_typos(str(s)) for s in (r.get("summary_kr_3lines") or r.get("summary") or []) if str(s).strip()]
+
+    specs: list[str] = []
+    specs.append("인사: 날짜·요일과 함께 '개발자 출근길 5분 브리핑, 팟캣 오~이지입니다. 저는 수진이고요.'를 말한다.")
+    specs.append(f"오늘 목차: 변경·종료 {len(change)}건" + (f", 신규 출시 {len(launch)}건" if launch else "")
+                 + ". 변경·종료부터 먼저 보고 신규는 뒤에 소개한다는 흐름을 말한다.")
+    for r in change:
+        t, summ = _title(r), _summ(r)
+        impact = sanitize_typos(str(r.get("impact_kr") or ""))
+        action = sanitize_typos(str(r.get("action_kr") or ""))
+        detail = " / ".join(summ[:2]) if summ else t
+        steps = [
+            f"[변경·종료] 무엇이 바뀌는지·대상·시행일(남은 일수)을 소개: {t}",
+            f"[변경·종료] 대상 범위·구체 수치·모델 ID(원문 표기 그대로): {detail}",
+            f"[변경·종료] 실무 영향: {impact}",
+            f"[변경·종료] 지금 할 일: {action}",
+        ]
+        if pc >= 5:
+            extra = summ[2] if len(summ) > 2 else (summ[0] if summ else action)
+            steps.insert(2, f"[변경·종료] 배경·맥락 보충: {extra}")
+        if pc >= 6:
+            steps.insert(4, "[변경·종료] 체크포인트: 시행일과 남은 일수(days_left)를 다시 짚어 주의를 환기한다.")
+        if pc == 3:
+            steps = [steps[0], f"{steps[1]} 실무 영향: {impact}", steps[-1]]
+        elif pc <= 2:
+            steps = [steps[0], f"실무 영향과 지금 할 일: {impact} {action}"]
+        specs.extend(steps[:pc])
+    if launch:
+        specs.append("전환 멘트: '자, 이제 새로 나온 것도 볼게요' 같은 자연스러운 한 마디로 신규 출시로 넘어간다.")
+        for r in launch:
+            t, summ = _title(r), _summ(r)
+            action = sanitize_typos(str(r.get("action_kr") or ""))
+            impact = sanitize_typos(str(r.get("impact_kr") or ""))
+            steps = [
+                f"[신규 출시] 무엇이 나왔는지 소개: {t}",
+                f"[신규 출시] 가격·한도·컨텍스트·지원 범위 같은 구체 사실: {' / '.join(summ[:2]) if summ else t}",
+                f"[신규 출시] 써볼지 판단할 포인트(체크): {action}",
+            ]
+            if pl >= 4:
+                steps.insert(2, f"[신규 출시] 실무 영향·기대 효과: {impact}")
+            if pl >= 5:
+                steps.append(f"[신규 출시] 남은 사실 보충: {summ[2] if len(summ) > 2 else action}")
+            if pl <= 2:
+                steps = [steps[0], f"가격·한도 같은 구체 사실과 써볼지 판단 포인트: {steps[1].split(': ', 1)[-1]} {action}"]
+            specs.extend(steps[:pl])
+    specs.append("마무리: 오늘 핵심을 한 줄로 정리하고 내일 아침에 다시 찾아오겠다는 인사를 한다.")
+    specs.append("마지막 인사: '이상, 팟캣 오~이지였습니다!'")
+
+    if len(specs) % 2 == 1:
+        specs.append("짧은 여운 한 마디: 오늘 챙길 일을 다시 한 번 응원하며 마무리한다.")
+    lines: list[str] = []
+    for i, sp in enumerate(specs, 1):
+        who = "수진" if i % 2 == 1 else "민재"
+        lines.append(f"{i}. {who}: {sp}")
+    # 마지막 턴은 반드시 민재
+    if lines and not lines[-1].startswith(f"{len(lines)}. 민재:"):
+        lines[-1] = lines[-1].replace(". 수진:", ". 민재:", 1)
+        if len(lines) >= 2:
+            lines[-2] = lines[-2].replace(". 민재:", ". 수진:", 1)
+    return lines
+
+
+def _plan_turns(n_change: int, n_launch: int) -> tuple[int, int]:
+    """22~28턴에 들어가는 항목당 턴 수 (pc, pl). 홀수 턴이면 outline이 여운 한 마디를 더해 짝수(마지막=민재)로 맞춘다."""
+    if n_change + n_launch == 0:
+        return 0, 0
+    pc = 4 if n_change else 0
+    pl = 3 if n_launch else 0
+
+    def total() -> int:
+        return 2 + n_change * pc + ((1 + n_launch * pl) if n_launch else 0) + 2
+
+    while total() > 28:
+        if n_launch and pl > 2:
+            pl -= 1
+        elif n_change and pc > 2:
+            pc -= 1
+        else:
+            break
+    while total() < 22:
+        if n_change and pc < 6:
+            pc += 1
+        elif n_launch and pl < 5:
+            pl += 1
+        else:
+            break
+    return pc, pl
+
+
+def build_script_payload(items: list[dict], date_iso: str, weekday_ko: str) -> str:
+    """generate_daily_audio용 payload(기본 payload + outline)."""
+    payload = build_script_user_payload(items, date_iso, weekday_ko)
+    try:
+        obj = json.loads(payload)
+        obj["outline"] = build_script_outline(items)
+        return json.dumps(obj, ensure_ascii=False)
+    except Exception:
+        return payload
+
+
+def request_script_with_length(payload: str, api_key: str, models: list[str], log=print) -> tuple[list[dict], str]:
+    """5분 분량(2,100~2,500자)에 맞을 때까지 최대 1+SCRIPT_LENGTH_RETRIES 번 대본을 요청한다.
+
+    범위 안이면 바로 반환, 끝까지 범위 밖이면 목표(2,380자)에 가장 가까운 초안을 쓴다.
+    """
+    n_change, n_launch, pc, pl = _turn_budget(payload)
+    total_turns = 2 + n_change * pc + ((1 + n_launch * pl) if n_launch else 0) + 2
+    structure = (f"인사 2턴 + 변경·종료 {n_change}건 × {pc}턴 = {n_change * pc}턴"
+                 + (f" + 전환 1턴 + 신규 출시 {n_launch}건 × {pl}턴 = {1 + n_launch * pl}턴" if n_launch else "")
+                 + " + 마무리 2턴")
+    best: tuple[int, list[dict], str] | None = None
+    extra = ""
+    for attempt in range(1 + SCRIPT_LENGTH_RETRIES):
+        turns, model = request_script(payload + extra, api_key, models)
+        chars = sum(len(t["text"]) for t in turns)
+        log(f"  대본 초안 {attempt + 1}: {len(turns)}턴 · {chars}자 · model={model}")
+        if best is None or abs(chars - SCRIPT_TARGET_CHARS) < abs(best[0] - SCRIPT_TARGET_CHARS):
+            best = (chars, turns, model)
+        if SCRIPT_MIN_CHARS <= chars <= SCRIPT_MAX_CHARS and 22 <= len(turns) <= 30:
+            return turns, model
+        if chars < SCRIPT_MIN_CHARS or len(turns) < 22:
+            extra = (f"\n\n[분량 보정] 앞 초안은 발화 기준 {chars}자·{len(turns)}턴으로 목표(발화 2,100~2,500자, 22~28턴)에 미달한다. "
+                     f"턴 수를 정확히 {total_turns}턴으로 맞춰라: {structure}. "
+                     "각 턴은 두 문장(80~100자)으로 길게 풀어 말하고, 항목은 하나도 빠뜨리지 마라. "
+                     "발화 기준 2,200~2,450자로 다시 써라.")
+        else:
+            extra = (f"\n\n[분량 보정] 앞 초안은 발화 기준 {chars}자로 목표 2,100~2,500자를 넘긴다. 항목은 그대로 모두 다루되 "
+                     "군말과 반복을 덜어 발화 기준 2,200~2,450자로 다시 써라.")
+    assert best is not None
+    return best[1], best[2]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -263,8 +465,98 @@ def synthesize_turns(turns: list[dict], api_key: str, models: list[str] | None =
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# 오디오 인코딩 · 길이 측정
+# TTS 분할 합성 — 5분 대본은 한 번에 합성하면 잘림·타임아웃 위험이 있어
+# 턴 경계에서 ~1,300자 조각으로 나눠 합성하고 ffmpeg으로 이어 붙인다.
 # ═══════════════════════════════════════════════════════════════════════════
+
+TTS_CHUNK_CHARS = 1300          # 조각 목표 글자 수 (5분 대본 ≈ 2,300자 → 2~3조각)
+TTS_CHUNK_GAP_SEC = 0.15        # 조각 사이 무음 간격
+MP3_BITRATE = "48k"             # mono 24 kHz 48 kbps (5분 ≈ 1.8 MB)
+
+
+def split_turns_for_tts(turns: list[dict], max_chars: int = TTS_CHUNK_CHARS) -> list[list[dict]]:
+    """대본 turns를 턴 경계에서 max_chars 안팠의 조각으로 나눈다. 한 조각도 max_chars를 넘지 않게 한다."""
+    chunks: list[list[dict]] = []
+    cur: list[dict] = []
+    n = 0
+    for t in turns:
+        L = len(t.get("text") or "")
+        if cur and n + L > max_chars:
+            chunks.append(cur)
+            cur, n = [], 0
+        cur.append(t)
+        n += L
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _decode_to_pcm(audio: bytes, mime: str, mp3_direct: bool, ffmpeg: str) -> bytes:
+    """TTS 오디오 조각을 mono 24 kHz 16-bit LE PCM 으로 디코딩한다."""
+    with tempfile.TemporaryDirectory() as td:
+        src = Path(td) / "chunk_in"
+        if mp3_direct or _looks_like_mp3(audio):
+            src = Path(td) / "chunk_in.mp3"
+            src.write_bytes(audio)
+        elif audio[:4] == b"RIFF" or (mime or "").lower().startswith("audio/wav"):
+            src = Path(td) / "chunk_in.wav"
+            src.write_bytes(audio)
+        else:
+            src = Path(td) / "chunk_in.wav"
+            src.write_bytes(_wav_bytes_from_raw(audio))
+        cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(src),
+               "-ac", "1", "-ar", "24000", "-f", "s16le", "-acodec", "pcm_s16le", "-"]
+        proc = subprocess.run(cmd, capture_output=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"ffmpeg 조각 디코딩 실패: {proc.stderr.decode('utf-8', 'ignore').strip()[:200]}")
+        return proc.stdout
+
+
+def synthesize_script_audio(turns: list[dict], api_key: str, models: list[str] | None = None,
+                            timeout: int = 300, log=print) -> dict:
+    """5분 대본 turns → 하나의 오디오.
+
+    턴 경계에서 TTS_CHUNK_CHARS 조각으로 나눠 합성(조각마다 flash-tts → flash-lite 폴백, 1회 재시도)하고
+    ffmpeg으로 PCM을 이어 붙여 하나의 WAV 바이트로 돌려준다(이후 encode_to_mp3 가 48 kbps MP3 인코딩).
+    """
+    chunks = split_turns_for_tts(turns)
+    ffmpeg = shutil.which("ffmpeg")
+    if len(chunks) <= 1 or ffmpeg is None:
+        synth = synthesize_turns(turns, api_key, models=models, timeout=timeout, log=log)
+        synth["chunks"] = 1
+        synth["models"] = [synth["model"]]
+        return synth
+    log(f"  TTS 분할 합성: {len(turns)}턴 → {len(chunks)}조각 "
+        f"({', '.join(str(sum(len(t['text']) for t in c)) for c in chunks)}자)")
+    results: list[dict] = []
+    for i, ch in enumerate(chunks, 1):
+        got = None
+        last_err: Exception | None = None
+        for attempt in (1, 2):
+            try:
+                got = synthesize_turns(ch, api_key, models=models, timeout=timeout, log=log)
+                break
+            except Exception as e:  # 조각 하나 실패 시 1회 재시도, 그래도 안 되면 전체 실패
+                last_err = e
+                log(f"  ! TTS 조각 {i}/{len(chunks)} 실패(시도 {attempt}/2): {e}")
+        if got is None:
+            raise RuntimeError(f"TTS 조각 {i}/{len(chunks)} 합성 실패: {last_err}")
+        results.append(got)
+    gap = b"\x00\x00" * int(24000 * TTS_CHUNK_GAP_SEC)
+    pcm = gap.join(_decode_to_pcm(r["audio"], r["mime"], bool(r.get("mp3_direct")), ffmpeg) for r in results)
+    wav = _wav_bytes_from_raw(pcm, rate=24000, channels=1)
+    models_used: list[str] = []
+    for r in results:
+        if r["model"] not in models_used:
+            models_used.append(r["model"])
+    log(f"  TTS 조각 합침: {len(results)}조각 · {len(pcm):,} bytes PCM · models={','.join(models_used)}")
+    return {"audio": wav, "mime": "audio/wav", "model": ",".join(models_used), "mp3_direct": False,
+            "chunks": len(chunks), "models": models_used}
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 오디오 인코딩 · 길이 측정
+# ═══════════════════════════════════════════════════════════════════════
 
 def _looks_like_mp3(b: bytes) -> bool:
     return b[:3] == b"ID3" or (len(b) > 1 and b[0] == 0xFF and (b[1] & 0xE0) == 0xE0)
@@ -282,8 +574,9 @@ def _wav_bytes_from_raw(pcm: bytes, rate: int = 24000, channels: int = 1) -> byt
     return buf.getvalue()
 
 
-def encode_to_mp3(audio: bytes, mime: str, out_path: Path, *, mp3_direct: bool = False) -> Path:
-    """TTS 오디오(WAV/raw PCM/MP3)를 mono 24 kHz 64 kbps MP3 로 저장한다."""
+def encode_to_mp3(audio: bytes, mime: str, out_path: Path, *, mp3_direct: bool = False,
+                  bitrate: str = MP3_BITRATE) -> Path:
+    """TTS 오디오(WAV/raw PCM/MP3)를 mono 24 kHz 48 kbps MP3 로 저장한다."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     if mp3_direct or _looks_like_mp3(audio):
         out_path.write_bytes(audio)
@@ -305,7 +598,7 @@ def encode_to_mp3(audio: bytes, mime: str, out_path: Path, *, mp3_direct: bool =
             src = Path(td) / "tts_in.wav"
             src.write_bytes(_wav_bytes_from_raw(audio))
         cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(src),
-               "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "64k",
+               "-ac", "1", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", bitrate,
                "-map_metadata", "-1", "-id3v2_version", "0", str(out_path)]
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:
@@ -325,8 +618,8 @@ def probe_duration(path: Path) -> float | None:
         except Exception:
             pass
     if path.exists():
-        # 64 kbps CBR 가정 추정치
-        return round(path.stat().st_size * 8 / 64000, 1)
+        # 48 kbps CBR 가정 추정치
+        return round(path.stat().st_size * 8 / 48000, 1)
     return None
 
 
@@ -385,7 +678,7 @@ def update_audio_index(docs: Path, new_entries: dict[str, dict] | None = None) -
             wd = WEEKDAY_KO[datetime.strptime(day, "%Y-%m-%d").weekday()]
         except Exception:
             wd = ""
-        title = old.get("title") or data_audio.get("title") or f"{day} ({wd}) 2분 브리핑"
+        title = old.get("title") or data_audio.get("title") or f"{day} ({wd}) 5분 브리핑"
         episodes.append({
             "date": day,
             "title": title,
@@ -455,15 +748,15 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     # A) 대본
-    payload = build_script_user_payload(selected, day, weekday_ko)
+    payload = build_script_payload(selected, day, weekday_ko)
     context_text = json.dumps(selected, ensure_ascii=False)
-    turns, script_model = request_script(payload, api_key, script_models or DEFAULT_SCRIPT_MODELS)
+    turns, script_model = request_script_with_length(payload, api_key, script_models or DEFAULT_SCRIPT_MODELS, log=log)
     turns = clean_script(turns, context_text, log=log)
     transcript = script_to_text(turns)
     log(f"  대본 생성: {len(turns)}턴 · {len(transcript)}자 · model={script_model}")
 
-    # B) TTS 합성 → MP3
-    synth = synthesize_turns(turns, api_key, models=tts_models, log=log)
+    # B) TTS 합성(조각 분할 → 이어 붙이기) → MP3
+    synth = synthesize_script_audio(turns, api_key, models=tts_models, log=log)
     mp3_path = audio_dir / f"{day}.mp3"
     tmp_mp3 = audio_dir / f".{day}.tmp.mp3"
     encode_to_mp3(synth["audio"], synth["mime"], tmp_mp3, mp3_direct=synth["mp3_direct"])
@@ -484,8 +777,9 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
         "items_count": len(selected),
         "engine": engine,
         "script_engine": f"gemini:{script_model}",
+        "tts_chunks": int(synth.get("chunks", 1)),
         "hosts": list(HOSTS),
-        "title": f"{day} ({weekday_ko}) 2분 브리핑",
+        "title": f"{day} ({weekday_ko}) 5분 브리핑",
     }
     update_audio_index(docs, {day: audio_meta})
     log(f"  오디오 저장: audio/{day}.mp3 ({mp3_path.stat().st_size:,} B, {duration}s) · "

@@ -129,8 +129,8 @@ sources:
     url: "https://ai.google.dev/gemini-api/docs/changelog"
     parser: html
     handler: gemini_markdown
-    enabled: false
-    note: "보너스 C-1 · 2026-12-29 200 · 정적 HTML <noscript><pre> 안의 마크다운('## December 22, 2026 {#12-22-2026}')을 파싱"
+    enabled: true
+    note: "2026-12-30 공개 GET 200 · 166건 파싱 확인(최신 pub 2026-12-22) · 예전 보너스 C-1 · 정적 HTML <noscript><pre> 안의 마크다운('## December 22, 2026 {#12-22-2026}')을 파싱 · 신규(GA·신모델) 소스로 켬"
 
   - id: gemini-api-deprecations
     name: "Gemini API Deprecations"

@@ -1,8 +1,8 @@
 # 🛰 체인지레이더 KR — LLM·에이전트 스택 체인지 레이더 (한국어판)
 
-> 매일 아침 3분, **이번에 깨지거나 돈이 바뀌는** LLM·에이전트 스택 변경만 한국어로.
-> OpenAI·Anthropic·OpenRouter·Together·Vercel AI SDK·Claude Code·Cursor·MCP의 공개 릴리스 노트·체인지로그·디프리케이션 표를 매일 훑어
-> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**만 골라 폰 푸시(ntfy)로 보내고, `docs/`에 아카이브(RSS 포함)를 남긴다.
+> 매일 아침 5분, **이번에 깨지거나 돈이 바뀌는 변경·종료**를 먼저, **새로 나온 신규 출시**는 뒤에 한국어로.
+> OpenAI·Anthropic·OpenRouter·Together·Vercel AI SDK·Claude Code·Cursor·MCP·Gemini의 공개 릴리스 노트·체인지로그·디프리케이션 표를 매일 훑어
+> **디프리케이션/셧다운 · 브레이킹 · 가격/레이트리밋 · 보안 · 기본값 변경**을 먼저, **구체 사실이 있는 신규 출시(launch)**를 뒤에 골라 폰 푸시(ntfy)로 보내고, `docs/`에 아카이브(RSS 포함)와 2인 팟캐스트(팟캣 오이지 · 5분 브리핑 MP3)를 남긴다.
 
 - 실행: **GitHub Actions**(공개 레포 표준 러너 무료) · 저장: **레포 JSON/`docs/`** · LLM: **Gemini Flash-Lite 무료 티어 → Groq 폴백(선택)** · 발송: **ntfy 푸시(가입 없음, Telegram도 선택 지원)** · 아카이브: **Cloudflare Pages(무료)**
 - 외부 쓰기 없음: 수집은 전부 **공개 GET** 만 한다(로그인·크롤링·SNS 수집 없음).
@@ -14,7 +14,9 @@
 ```
 change-radar-kr/
 ├── run.py                         # 파이프라인 전체 (수집→필터→LLM→선별→발송→아카이브)
-├── sources.yaml                   # 소스 10개(+보너스 7개, enabled:false) · URL · parser(rss/atom/html)
+├── audio_gen.py                   # 팟캣 오이지 5분 브리핑: 대본(LLM) → TTS 분할 합성 → 48kbps MP3
+├── archive_data.py                # 구조화 아카이브 JSON(docs/data/*.json) · 표기 교정
+├── sources.yaml                   # 핵심 10개 + Gemini API Changelog(신규용, enabled:true) + 보너스 6개(enabled:false)
 ├── rules.yaml                     # 키워드·노이즈·소스 가중치·P0~P3 기준·상한·LLM 설정
 ├── prompt.md                      # LLM 배치 분류·한국어 요약 시스템 프롬프트
 ├── requirements.txt               # requests · PyYAML · lxml
@@ -95,7 +97,7 @@ python3 run.py --mode digest
 
 | CLI 옵션 | 설명 |
 |---|---|
-| `--mode digest\|urgent` | `digest`=다이제스트(최대 5건), `urgent`=P0만(없으면 무발송) |
+| `--mode digest\|urgent` | `digest`=다이제스트(변경·종료 최대 5건 먼저 + 신규 출시 최대 4건 = 최대 9건), `urgent`=P0만(없으면 무발송, launch 제외) |
 | `--dry-run` | 발송·`state/seen.json`·`docs/` 갱신을 모두 건너뛴다(미리보기만) |
 | `--backtest-days N` | N일 전까지의 항목을 재평가(기본 0=실시간). seen 무시, state 미갱신 |
 | `--out-preview DIR` | 미리보기 파일 저장: `preview.json`·`stats.json`·`telegram_preview.html/.txt`·`digest_preview.md` |
@@ -117,14 +119,16 @@ python3 run.py --mode digest
 ② 기간 창: 실시간은 최근 2일(live_lookback_days) · 백테스트는 N일
    + 디프리케이션 표 항목은 '셧다운까지 45일 이내'면 공지일과 무관하게 후보(디데이 임박)
 ③ 중복 제거: state/seen.json (실시간만. 발송 성공 시에만 갱신 · 90일 TTL)
-④ 규칙 필터: 강한 신호 키워드(디프리케이션·브레이킹·가격·레이트리밋·보안·기본값/권한/SDK 메이저)
+④ 규칙 필터: 강한 신호 키워드(디프리케이션·브레이킹·가격·레이트리밋·보안·기본값/권한/SDK 메이저·신규 출시 launch)
    × 소스 가중치(공식 3 > SDK 릴리스 2 > 커뮤니티 1) ≥ 5점. 약한 신호(신모델·베타·프리뷰)만 있으면 제외.
+   **launch 단독 히트**는 `launch_guard`(source_weight ≥ 2 + 구체 사실: 버전 붙은 모델 ID·x.y 버전·$ 가격·날짜·파라미터/엔드포인트명)를 통과해야 후보.
    노이즈(채용·웨비나·팟캐스트)와 릴리스 보일러플레이트('Updated dependencies', 'Bug fixes…')는 컷. 후보 상한 25건.
 ⑤ LLM 분류·한국어 요약: prompt.md 시스템 프롬프트 + 후보 4건씩 배치 JSON →
    Gemini 3.5 Flash-Lite(무료) → 실패/429/키없음 시 Groq gpt-oss-120b → 둘 다 없으면 규칙 프리뷰.
    호출 상한 8회/런. JSON 스키마 강제, source_url 은 원문 URL 로 고정(환각 차단), confidence < 0.6 버림.
-⑥ 선별: P0(보안·D-7 이내 셧다운) → P1(브레이킹·디프리케이션) → P2(가격·한도) → P3(실무 영향 큰 기본값·권한 변경)
-   최대 5건, 그중 '디데이 임박'은 최대 3건(새 변경에 자리를 남김). urgent 모드는 P0만.
+⑥ 선별: 변경·종료 풀 — P0(보안·D-7 이내 셧다운) → P1(브레이킹·디프리케이션) → P2(가격·한도) → P3(실무 영향 큰 기본값·권한 변경),
+   최대 5건(max_change_items), 그중 '디데이 임박'은 최대 3건. 그 뒤 **신규 출시(launch) 풀** — 최신 published → source_weight → confidence,
+   최대 4건(max_launch_items). 표시·발송·아카이브·대본 순서는 항상 변경·종료 먼저, 신규 출시 마지막(총 최대 9건). urgent 모드는 P0만(launch 제외).
 ⑦ 발송: ntfy 푸시(POST https://ntfy.sh, 우선순위 3 — P0 포함·긴급이면 5, 4 KiB 한도로 항목 경계에서 분할) · ntfy 주제가 없으면 Telegram sendMessage(parse_mode=HTML, <=3900자 분할, HTML 이스케이프) — dry-run 아니고 자격증명 있을 때만.
    ok=true 확인 후에만 state·docs 갱신. 실패 시 state 유지 → 다음 런에서 재시도.
 ⑧ 아카이브: docs/YYYY-MM-DD.md/.html + index.html + feed.xml(RSS 2.0) → Cloudflare Pages 자동 배포
@@ -136,7 +140,12 @@ python3 run.py --mode digest
 | **P0** | 보안 공지·취약점(CVE) 또는 셧다운까지 **7일 이하** — 긴급 스캔에서도 발송 |
 | **P1** | 브레이킹·디프리케이션(마감일 명시, 디데이 8~45일 이내 포함) |
 | **P2** | 가격·무료 티어·레이트리밋 변경 |
-| **P3** | 실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경) |
+| **P3** | 실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)과 구체 사실이 있는 **신규 출시(launch)** |
+
+### 팟캣 오이지 · 5분 브리핑 (audio_gen.py)
+- 선별 항목 순서(변경·종료 먼저 → 전환 멘트 → 신규 출시)로 Gemini Flash-Lite가 2인 대본(수진·민재)을 만든다. `outline` 골격으로 22~28턴, 발화 2,100~2,500자(절대 2,600자 이하, 사람이 말해 4분 30초~5분 30초). 분량이 범위 밖이면 최대 2번 다시 요청.
+- TTS는 턴 경계에서 ~1,300자 조각으로 나눠 `gemini-3.8-flash-tts`(→ flash-lite 폴백)로 합성하고 ffmpeg으로 이어 붙여 **mono 24 kHz 48 kbps MP3**(5분 ≈ 1.8 MB)로 인코딩한다(`docs/audio/YYYY-MM-DD.mp3`·`.txt`·`index.json`).
+- 오디오 생성 실패는 다이제스트·알림을 깨지 않는다(발송·아카이브 뒤 try/except).
 
 ## 5. LLM 키 없이 도는 범위 vs 키를 넣으면 달라지는 점
 
@@ -170,11 +179,11 @@ python3 run.py --mode digest
 ## 8. 알려진 한계
 
 - **HTML 페이지는 구조가 바뀌면 깨진다**: OpenRouter·Together·OpenAI changelog 등은 공식 피드가 아니라 HTML이다. 파서가 0건을 내면 소스별 통계에 `파싱 0건 — 페이지 구조 변경 가능성` 경고가 뜬다. 그때 `run.py`의 해당 `_parse_*` 함수만 고치면 된다(소스별 예외 격리라 전체는 계속 돈다).
-- **seen 중복 제거와 5건 상한**: 다이제스트 성공 시 그 런에서 평가한 기간 내 항목을 seen에 기록한다. 5건 상한을 넘긴 '새 변경'은 그날 다이제스트에 못 들어가고 다음 실행에서도 다시 올라오지 않는다(디데이 임박 항목만 다음 실행으로 이어진다).
+- **seen 중복 제거와 9건 상한**: 다이제스트 성공 시 그 런에서 평가한 기간 내 항목을 seen에 기록한다. 9건 상한(변경 5 + 신규 4)을 넘긴 항목은 그날 다이제스트에 못 들어가고 다음 실행에서도 다시 올라오지 않는다(디데이 임박 항목만 다음 실행으로 이어진다).
 - **디데이 임박 항목은 한 번만 발송**된다(D-7 재알림·D-1 재알림은 2주차 옵션).
 - **LLM 없는 규칙 프리뷰**는 원문 제목을 그대로 쓰고 한국어 요약이 템플릿 문장이다(오탐은 LLM 대비 많을 수 있다).
 - 시간 비교는 KST 날짜 기준(일 단위). cron 지연은 `live_lookback_days: 2`로 흡수한다.
-- 보너스 소스 7개(`sources.yaml`에서 `enabled: false`)는 켜야 동작한다: OpenAI OpenAPI 커밋, GitHub Changelog, Gemini API Changelog/Deprecations, Statuspage 2개, GeekNews.
+- 보너스 소스 6개(`sources.yaml`에서 `enabled: false`)는 켜야 동작한다: OpenAI OpenAPI 커밋, GitHub Changelog, Gemini API Deprecations, Statuspage 2개, GeekNews. (Gemini API Changelog는 신규 출시 소스로 켜져 있다.)
 
 ## 9. 자주 막히는 곳
 
