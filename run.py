@@ -46,6 +46,18 @@ from urllib.parse import urljoin
 import requests
 import yaml
 
+# 같은 폴더의 모듈(구조화 아카이브 JSON · 2인 팟캐스트 오디오 생성)
+_HERE = Path(__file__).resolve().parent
+if str(_HERE) not in sys.path:
+    sys.path.insert(0, str(_HERE))
+try:
+    import archive_data
+    import audio_gen
+except Exception as _mod_err:  # pragma: no cover - 모듈 파일이 없어도 기존 기능은 동작
+    archive_data = None  # type: ignore
+    audio_gen = None  # type: ignore
+    print(f"[warn] archive_data/audio_gen import 실패: {_mod_err}", file=sys.stderr)
+
 try:  # HTML 파싱은 lxml 사용(requirements.txt에 포함)
     from lxml import html as lxml_html
 except Exception:  # pragma: no cover
@@ -1584,7 +1596,7 @@ def rebuild_index_and_feed(docs: Path, site_url: str, now: datetime) -> None:
     """docs/*.html 을 훑어 index.html 과 feed.xml(RSS 2.0)을 다시 만든다."""
     site = (site_url or "").rstrip("/")
     dates = sorted([p.stem for p in docs.glob("????-??-??.html")], reverse=True)
-    # index.html
+    # archive.html — 예전의 단순 목록 페이지(웹 앱은 index.html이 담당하므로 덮어쓰지 않는다)
     rows = []
     for d in dates:
         rows.append(f'<li><a href="{d}.html">{d}</a></li>')
@@ -1595,9 +1607,9 @@ def rebuild_index_and_feed(docs: Path, site_url: str, now: datetime) -> None:
         "<h1>🛰 체인지레이더 KR 아카이브</h1>"
         '<p class="meta">매일 아침 3분, 이번에 깨지거나 돈이 바뀌는 LLM·에이전트 스택 변경만 한국어로.</p>'
         "<ul>" + "\n".join(rows) + "</ul>"
-        '<footer><a href="feed.xml">RSS 2.0</a></footer></main></body></html>'
+        '<footer><a href="index.html">팟캣 오이지 홈</a> · <a href="feed.xml">RSS 2.0</a></footer></main></body></html>'
     )
-    (docs / "index.html").write_text(index_html, encoding="utf-8")
+    (docs / "archive.html").write_text(index_html, encoding="utf-8")
 
     # feed.xml (RSS 2.0, 최근 30일)
     def rfc822(d: str) -> str:
@@ -1647,7 +1659,13 @@ def write_archive(docs: Path, selected: list[dict], meta: dict, rules: dict, sit
     html_path.write_text(render_archive_html(selected, meta, rules), encoding="utf-8")
     written.append(str(html_path))
     rebuild_index_and_feed(docs, site_url, meta["now"])
-    written += [str(docs / "index.html"), str(docs / "feed.xml")]
+    written += [str(docs / "archive.html"), str(docs / "feed.xml")]
+    # 구조화 아카이브 JSON (docs/data/YYYY-MM-DD.json · docs/data/index.json)
+    if archive_data is not None:
+        try:
+            written += archive_data.write_daily_data(docs, selected, meta)
+        except Exception as e:
+            log(f"  ! data JSON 작성 실패(계속): {e}")
     return written
 
 
@@ -2174,6 +2192,14 @@ def main(argv: list[str] | None = None) -> int:
         docs_dir = config_dir / "docs"
         written = write_archive(docs_dir, selected, meta, rules, site_url)
         log(f"⑥ 아카이브 갱신: {', '.join(Path(w).name for w in written)}")
+        # 2인 팟캐스트 오디오(실패해도 다이제스트·알림은 이미 끝났으므로 치명적이지 않음)
+        if audio_gen is not None:
+            try:
+                audio_meta = audio_gen.generate_daily_audio(docs_dir, selected, meta, log=log)
+                if audio_meta and archive_data is not None:
+                    archive_data.set_audio_meta(docs_dir, meta["now"].strftime("%Y-%m-%d"), audio_meta)
+            except Exception as e:
+                log(f"  ! 오디오 생성 실패(다이제스트는 정상 갱신됨): {e}")
 
     # 종료 코드
     if send_failed:

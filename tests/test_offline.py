@@ -155,14 +155,84 @@ with tempfile.TemporaryDirectory() as td:
         sel_items.append(full)
     radar.write_archive(docs, sel_items, meta, rules, "https://radar.example.pages.dev")
     files = sorted(p.name for p in docs.iterdir())
-    check("archive files", files == ["2026-12-30.html", "2026-12-30.md", "feed.xml", "index.html"], files)
+    check("archive files", files == ["2026-12-30.html", "2026-12-30.md", "archive.html", "data", "feed.xml"], files)
     feed = (docs / "feed.xml").read_text(encoding="utf-8")
     check("feed: rss 2.0", '<rss version="2.0"' in feed and "<item>" in feed and "2026-12-30.html" in feed)
     import xml.etree.ElementTree as _ET
     check("feed: well-formed XML", _ET.fromstring(feed.encode()) is not None)
     check("archive html escapes", "제목 &lt;테스트&gt;" in (docs / "2026-12-30.html").read_text(encoding="utf-8"))
     radar.write_archive(docs, sel_items, {**meta, "now": radar.datetime(2026, 12, 31, 7, 30, tzinfo=radar.KST)}, rules, "https://radar.example.pages.dev")
-    idx = (docs / "index.html").read_text(encoding="utf-8")
-    check("index lists 2 days newest first", idx.find("2026-12-31.html") < idx.find("2026-12-30.html"))
+    idx = (docs / "archive.html").read_text(encoding="utf-8")
+    check("archive list lists 2 days newest first", idx.find("2026-12-31.html") < idx.find("2026-12-30.html"))
+
+# 9) structured archive JSON writer + typo sanitizer + audio index updater
+import archive_data as ad
+import audio_gen as ag
+check("typo fix: gpt-opus-5-6 → claude-opus-5-6", ad.sanitize_typos("gpt-opus-5-6 로 변경") == "claude-opus-5-6 로 변경")
+check("typo fix: 인프런스 → 인퍼런스", ad.sanitize_typos("HIPAA 인프런스") == "HIPAA 인퍼런스")
+check("typo fix: 정상 모델 ID 보존", ad.sanitize_typos("gpt-5.2, claude-opus-4-5-20251101") == "gpt-5.2, claude-opus-4-5-20251101")
+check("typo fix: gpt-opus- 계열 일반형", ad.sanitize_typos("gpt-opus-5-5") == "claude-opus-5-5")
+
+with tempfile.TemporaryDirectory() as td:
+    docs = Path(td) / "docs"
+    docs.mkdir(parents=True)
+    now30 = radar.datetime(2026, 12, 30, 7, 30, tzinfo=radar.KST)
+    m30 = {**meta, "now": now30, "llm_used": "gemini", "candidates_total": 6}
+    sel2 = [{"id": "a1", "grade": "P1", "severity": "breaking", "source_name": "OpenAI API Deprecations",
+             "title_ko": "OpenAI: gpt-opus-5-6 권장", "original_title": "t", "summary_kr_3lines": ["s1", "s2"],
+             "impact_kr": "i", "action_kr": "gpt-opus-5-6로 변경", "deadline": "2027-01-20", "days_left": 21,
+             "affected": ["gpt-realtime", "gpt-audio"], "replacement": "gpt-realtime-2.1, gpt-audio-1.5",
+             "source_url": "https://example.com/x", "engine": "llm:gemini", "source_id": "src1",
+             "vendor": "OpenAI", "published": "2026-12-20", "action_required": True, "confidence": 0.9,
+             "rule": {"source_weight": 3}}]
+    radar.write_archive(docs, sel2, m30, rules, "")
+    dpath = docs / "data" / "2026-12-30.json"
+    check("data json written", dpath.exists() and (docs / "data" / "index.json").exists())
+    dd = json.loads(dpath.read_text(encoding="utf-8"))
+    it = dd["items"][0]
+    for k in ("id", "date", "priority", "category", "source", "title", "summary", "why_it_matters", "action",
+              "deadline", "models", "replacements", "excerpt", "url", "engine"):
+        check(f"data item field: {k}", k in it, it.keys())
+    check("data item typo sanitized in title", "gpt-opus" not in it["title"] and "claude-opus-5-6" in it["title"], it["title"])
+    check("data item typo sanitized in action", "claude-opus-5-6" in it["action"], it["action"])
+    check("data item replacements split", it["replacements"] == ["gpt-realtime-2.1", "gpt-audio-1.5"], it["replacements"])
+    check("data day audio empty", dd.get("audio") is None)
+    didx = json.loads((docs / "data" / "index.json").read_text(encoding="utf-8"))
+    check("data index lists day", didx["digests"][0]["date"] == "2026-12-30" and didx["latest"] == "2026-12-30")
+
+    # audio index updater (실제 mp3 없이 더미 바이트)
+    audio_dir = docs / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    (audio_dir / "2026-12-30.mp3").write_bytes(b"ID3" + b"\x00" * 64000)
+    (audio_dir / "2026-12-30.txt").write_text("수진: 안녕하세요\n민재: 반갑습니다\n", encoding="utf-8")
+    aidx = ag.update_audio_index(docs)
+    ep = aidx["episodes"][0]
+    check("audio index: episode listed", ep["date"] == "2026-12-30" and ep["audio"] == "audio/2026-12-30.mp3")
+    check("audio index: script path", ep["script"] == "audio/2026-12-30.txt")
+    check("audio index: duration number", isinstance(ep["duration_sec"], (int, float)) and ep["duration_sec"] > 0, ep["duration_sec"])
+    check("audio index: items_count from data json", ep["items_count"] == 1, ep["items_count"])
+    meta_audio = {"audio": "audio/2026-12-30.mp3", "script": "audio/2026-12-30.txt", "duration_sec": 135.1,
+                  "items_count": 1, "engine": "gemini-tts:gemini-3.8-flash-tts", "hosts": ["수진", "민재"]}
+    check("set_audio_meta ok", ad.set_audio_meta(docs, "2026-12-30", meta_audio) is True)
+    dd2 = json.loads(dpath.read_text(encoding="utf-8"))
+    check("data day audio meta attached", dd2["audio"]["audio"] == "audio/2026-12-30.mp3")
+    didx2 = json.loads((docs / "data" / "index.json").read_text(encoding="utf-8"))
+    check("data index audio meta", didx2["digests"][0]["audio"]["duration_sec"] == 135.1)
+    aidx2 = ag.update_audio_index(docs)
+    check("audio index keeps engine from entry", aidx2["episodes"][0]["engine"] == "gemini-tts:gemini-3.8-flash-tts", aidx2["episodes"][0]["engine"])
+
+# 10) script parse / clean / TTS body shape (no network)
+turns = ag.parse_script("수진: 좋은 아침! gpt-opus-5-6 안내\n민재: 인프런스 소식이에요\n이어서 말합니다\n")
+check("script parse: 2 turns w/ continuation", len(turns) == 2 and "이어서 말합니다" in turns[1]["text"], turns)
+ct = ag.clean_script(turns)
+check("script clean: typos fixed", "claude-opus-5-6" in ct[0]["text"] and "인퍼런스" in ct[1]["text"], ct)
+body = ag.build_tts_body(ct)
+parts = body["contents"][0]["parts"]
+check("tts body: one part per turn with speaker", len(parts) == 2 and parts[0]["speechMetadata"]["speaker"] == "Sujin" and parts[1]["speechMetadata"]["speaker"] == "Minjae")
+svc = body["generationConfig"]["speechConfig"]["multiSpeakerVoiceConfig"]["speakerVoiceConfigs"]
+check("tts body: ko voices", svc[0]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "ko-kr-podcaster-4" and svc[1]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == "ko-kr-podcaster-9")
+check("tts body: AUDIO modality", body["generationConfig"]["responseModalities"] == ["AUDIO"])
+check("audio disabled skip", ag.generate_daily_audio(Path(tempfile.gettempdir()), sel2, m30, api_key="", enabled=False, log=lambda *a: None) is None)
+check("audio dry-run skip", ag.generate_daily_audio(Path(tempfile.gettempdir()), sel2, m30, api_key="k", dry_run=True, log=lambda *a: None) is None)
 
 print("\nALL TESTS PASSED")

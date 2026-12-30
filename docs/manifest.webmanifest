@@ -1,0 +1,28 @@
+{
+  "name": "팟캣 오이지",
+  "short_name": "팟캣 오이지",
+  "description": "AI API 변경사항, 출근길 2분이면 끝. 매일 아침 LLM·에이전트 스택 변경을 2인 팟캐스트로 들려드려요.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2FAF3",
+  "theme_color": "#DFF5E3",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/mascot.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

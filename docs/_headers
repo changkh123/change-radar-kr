@@ -1,0 +1,33 @@
+# Cloudflare Pages headers for 팟캣 오이지 · Podcat Oh Easy (docs/ = site root)
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=()
+
+/assets/*
+  Cache-Control: public, max-age=604800
+
+# 오늘의 오디오 MP3 — 하루 한 번 갱신, 범위 요청(Range) 지원으로 스크러빙 재생
+/audio/*.mp3
+  Content-Type: audio/mpeg
+  Accept-Ranges: bytes
+  Cache-Control: public, max-age=86400
+
+# 매일 갱신되는 텍스트 대본 — 짧은 캐시
+/audio/*.txt
+  Cache-Control: public, max-age=60
+
+# 인덱스·데이터 JSON — 새 방송이 바로 보이도록 짧은 캐시
+/audio/index.json
+  Cache-Control: public, max-age=60
+
+/data/*
+  Cache-Control: public, max-age=60
+
+/index.html
+  Cache-Control: public, max-age=60, must-revalidate
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600

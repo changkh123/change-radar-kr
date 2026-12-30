@@ -1,0 +1,155 @@
+{
+  "date": "2026-12-29",
+  "weekday": "화",
+  "title": "체인지레이더 KR — 2026-12-29 (화) 다이제스트",
+  "podcast": "팟캣 오이지",
+  "mode": "digest",
+  "generated_at": "2026-12-29 23:27 KST",
+  "generated_at_iso": "2026-12-29T23:27:00+09:00",
+  "candidates_total": 8,
+  "selected_count": 4,
+  "engine": "none",
+  "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
+  "meta": "후보 8건 중 4건 선별 · 생성 2026-12-29 23:27 KST · 규칙 필터 프리뷰(LLM 키 없음)",
+  "items": [
+    {
+      "id": "a995a41a425a",
+      "date": "2026-12-29",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "Together AI Changelog",
+      "source_id": "",
+      "vendor": "Together",
+      "title": "Fine-tuning files are deleted after 90 days without use",
+      "original_title": "Fine-tuning files are deleted after 90 days without use",
+      "summary": [
+        "감지 신호: 브레이킹 — 'are deleted' 등",
+        "원문 발췌: Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…",
+        "출처 Together AI Changelog · 공지일 2026-12-29 · 규칙 점수 7"
+      ],
+      "why_it_matters": "이 변경이 적용되는 시점부터 기존 코드·워크플로의 동작이 달라집니다. 해당 기능·모델·엔드포인트를 호출하는 경로가 있으면 영향을 받습니다.",
+      "action": "원문에서 대상 범위와 시행일을 확인하고, 영향받는 호출·설정을 찾아 수정한 뒤 회귀 테스트하세요.",
+      "action_required": true,
+      "deadline": null,
+      "days_left": null,
+      "published": null,
+      "models": [],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": "Fine-tuning files are deleted after 90 days without use Fine-tuning and calibration files are now deleted 90 days after they were last used. A file counts as used when it…",
+      "url": "https://docs.together.ai/docs/changelog#december-28-2026",
+      "engine": "rule",
+      "confidence": null
+    },
+    {
+      "id": "1539dff55053",
+      "date": "2026-12-29",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "",
+      "vendor": "OpenAI",
+      "title": "OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)",
+      "original_title": "OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)",
+      "summary": [
+        "셧다운일 2027-01-06 · D-8 (오늘 2026-12-29)"
+      ],
+      "why_it_matters": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-06부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다. 이미 D-8입니다.",
+      "action": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-realtime-2.1-mini로 바꾼 뒤 회귀 테스트하세요.",
+      "action_required": true,
+      "deadline": "2027-01-06",
+      "days_left": 8,
+      "published": null,
+      "models": [
+        "tts-1",
+        "tts-1-hd",
+        "gpt-4o-mini-tts",
+        "gpt-4o-mini-tts-2025-03-20",
+        "gpt-4o-mini-tts-2025-12-15"
+      ],
+      "replacement": "gpt-realtime-2.1-mini",
+      "replacements": [
+        "gpt-realtime-2.1-mini"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "engine": "rule",
+      "confidence": null
+    },
+    {
+      "id": "c48476ca994d",
+      "date": "2026-12-29",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "",
+      "vendor": "OpenAI",
+      "title": "OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운",
+      "original_title": "OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운",
+      "summary": [
+        "셧다운일 2027-01-11 · D-13 (오늘 2026-12-29)"
+      ],
+      "why_it_matters": "이 기능·엔드포인트·조건을 쓰는 코드는 2027-01-11부터 호출이 실패하거나 동작이 달라집니다. 권장 대체안으로 옮기지 않으면 장애로 이어집니다. 이미 D-13입니다.",
+      "action": "이 기능·엔드포인트·조건을 쓰는 코드를 찾아 원문의 권장 대체안으로 전환하고 회귀 테스트하세요.",
+      "action_required": true,
+      "deadline": "2027-01-11",
+      "days_left": 13,
+      "published": null,
+      "models": [
+        "GPT-5.2",
+        "GPT-5.4",
+        "and GPT-5.4 mini with EU data residency and service_tier: fast or priority"
+      ],
+      "replacement": "The same models with EU data residency and Standard processing (service_tier: default), the GPT-6…",
+      "replacements": [
+        "The same models with EU data residency and Standard processing (service_tier: default)",
+        "the GPT-6…"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "engine": "rule",
+      "confidence": null
+    },
+    {
+      "id": "39fe96bbe936",
+      "date": "2026-12-29",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "",
+      "vendor": "OpenAI",
+      "title": "OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)",
+      "original_title": "OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)",
+      "summary": [
+        "셧다운일 2027-01-14 · D-16 (오늘 2026-12-29)"
+      ],
+      "why_it_matters": "이 모델 ID를 코드·설정에 하드코딩한 서비스는 2027-01-14부터 호출이 실패합니다. 폴백이 없으면 장애로 이어집니다.",
+      "action": "GET /v1/models로 shutdown_date를 확인하고 기본 모델을 gpt-6-luna로 바꾼 뒤 회귀 테스트하세요.",
+      "action_required": true,
+      "deadline": "2027-01-14",
+      "days_left": 16,
+      "published": null,
+      "models": [
+        "gpt-4o",
+        "gpt-4o-2024-08-06",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4.1"
+      ],
+      "replacement": "gpt-6-luna",
+      "replacements": [
+        "gpt-6-luna"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "engine": "rule",
+      "confidence": null
+    }
+  ],
+  "audio": null
+}

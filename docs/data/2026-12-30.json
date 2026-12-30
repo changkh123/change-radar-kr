@@ -1,0 +1,190 @@
+{
+  "date": "2026-12-30",
+  "weekday": "수",
+  "title": "체인지레이더 KR — 2026-12-30 (수) 다이제스트",
+  "podcast": "팟캣 오이지",
+  "mode": "digest",
+  "generated_at": "2026-12-30 08:46 KST",
+  "generated_at_iso": "2026-12-30T08:46:00+09:00",
+  "candidates_total": 6,
+  "selected_count": 5,
+  "engine": "gemini",
+  "engine_note": "Gemini Flash-Lite 요약",
+  "meta": "후보 6건 중 5건 선별 · 생성 2026-12-30 08:46 KST · Gemini Flash-Lite 요약",
+  "items": [
+    {
+      "id": "0df78f120967",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "",
+      "vendor": "OpenAI",
+      "title": "OpenAI: 레거시 오디오·실시간 모델 대거 종료, 2027-01-20",
+      "original_title": "OpenAI: 레거시 오디오·실시간 모델 대거 종료, 2027-01-20",
+      "summary": [
+        "셧다운일: 2027년 1월 20일"
+      ],
+      "why_it_matters": "실시간 및 오디오 관련 레거시 엔드포인트와 모델이 작동을 멈춥니다.",
+      "action": "코드베이스 내 오디오·실시간 모델 ID를 최신 버전으로 일괄 마이그레이션하세요.",
+      "action_required": true,
+      "deadline": "2027-01-20",
+      "days_left": 21,
+      "published": null,
+      "models": [
+        "gpt-realtime",
+        "gpt-audio",
+        "gpt-4o-audio",
+        "gpt-4o-realtime"
+      ],
+      "replacement": "gpt-realtime-2.1, gpt-audio-1.5 등",
+      "replacements": [
+        "gpt-realtime-2.1",
+        "gpt-audio-1.5 등"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models",
+      "engine": "llm:gemini",
+      "confidence": null
+    },
+    {
+      "id": "c9fb2a42618a",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "Anthropic Model Deprecations",
+      "source_id": "",
+      "vendor": "Anthropic",
+      "title": "Anthropic: Claude Opus 4.5 모델, 2027-01-22 종료",
+      "original_title": "Anthropic: Claude Opus 4.5 모델, 2027-01-22 종료",
+      "summary": [
+        "종료일: 2027년 1월 22일"
+      ],
+      "why_it_matters": "해당 모델을 사용하는 API 호출이 중단되며 에러가 발생합니다.",
+      "action": "API 호출 코드를 claude-opus-5-6 또는 claude-opus-5-5로 변경하고 테스트를 수행하세요.",
+      "action_required": true,
+      "deadline": "2027-01-22",
+      "days_left": 23,
+      "published": null,
+      "models": [
+        "claude-opus-4-5-20251101"
+      ],
+      "replacement": "claude-opus-5-6, claude-opus-5-5",
+      "replacements": [
+        "claude-opus-5-6",
+        "claude-opus-5-5"
+      ],
+      "excerpt": null,
+      "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations#2026-11-23-claude-opus-4-5-model",
+      "engine": "llm:gemini",
+      "confidence": null
+    },
+    {
+      "id": "850a212c539a",
+      "date": "2026-12-30",
+      "priority": "P1",
+      "severity": "",
+      "category": "브레이킹·디프리케이션",
+      "source": "OpenAI API Deprecations",
+      "source_id": "",
+      "vendor": "OpenAI",
+      "title": "OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료",
+      "original_title": "OpenAI: gpt-5.5-cyber-preview 모델, 2027-02-01 종료",
+      "summary": [
+        "셧다운일: 2027년 2월 1일"
+      ],
+      "why_it_matters": "해당 프리뷰 모델을 사용하는 보안 관련 분석 기능이 중단됩니다.",
+      "action": "사용 가능한 대체 사이버 보안 모델로 파라미터를 변경하고 연동을 점검하세요.",
+      "action_required": true,
+      "deadline": "2027-02-01",
+      "days_left": 33,
+      "published": null,
+      "models": [
+        "gpt-5.5-cyber-preview"
+      ],
+      "replacement": "이용 가능한 최신 사이버 보안 모델",
+      "replacements": [
+        "이용 가능한 최신 사이버 보안 모델"
+      ],
+      "excerpt": null,
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-11-05-gpt-55-cyber",
+      "engine": "llm:gemini",
+      "confidence": null
+    },
+    {
+      "id": "e8536cb261a0",
+      "date": "2026-12-30",
+      "priority": "P2",
+      "severity": "",
+      "category": "비용·한도",
+      "source": "Together AI Changelog",
+      "source_id": "",
+      "vendor": "Together",
+      "title": "Together AI: B200-SXM GPU 후학습 비용 시간당 $9에서 $11로 인상",
+      "original_title": "Together AI: B200-SXM GPU 후학습 비용 시간당 $9에서 $11로 인상",
+      "summary": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1214 모델이 서버리스에 추가되었으며 100만 컨텍스트와 HIPAA 대응 인퍼런스를 지원함.",
+        "NVIDIA-Nemotron-3.5-Super-VL-120B-A12B 모델의 LoRA FP4 준비 과정이 추가됨.",
+        "B200-SXM GPU 후학습 비용이 GPU 시간당 $9에서 $11로 인상됨."
+      ],
+      "why_it_matters": "B200-SXM GPU를 활용한 후학습 비용이 증가하며, 신규 모델 도입 및 가격 구조 변동이 발생함.",
+      "action": "B200-SXM GPU 기반 후학습 워크로드의 예산 변화를 검토하고 신규 모델 도입 여부를 확인.",
+      "action_required": false,
+      "deadline": null,
+      "days_left": null,
+      "published": null,
+      "models": [],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": null,
+      "url": "https://docs.together.ai/docs/changelog#december-15-2026",
+      "engine": "llm:gemini",
+      "confidence": null
+    },
+    {
+      "id": "127d7ef02e08",
+      "date": "2026-12-30",
+      "priority": "P2",
+      "severity": "",
+      "category": "비용·한도",
+      "source": "Together AI Changelog",
+      "source_id": "",
+      "vendor": "Together",
+      "title": "Together AI: GLM-5.3 가격 인하 및 신규 서버리스 모델·조직 API 키 도입",
+      "original_title": "Together AI: GLM-5.3 가격 인하 및 신규 서버리스 모델·조직 API 키 도입",
+      "summary": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot 모델이 서버리스에 추가되어 100만 컨텍스트 및 NVFP4 양자화를 지원함.",
+        "조직 수준의 관리 작업을 위한 Organization API 키가 도입됨.",
+        "zai-org/GLM-5.3 모델의 가격이 인하됨 (입력 $1.40→$1.26, 출력 $4.40→$3.96)."
+      ],
+      "why_it_matters": "GLM-5.3 모델 사용 비용이 인하되었으며, 조직 단위 API 키를 통해 관리 권한 분리가 가능해짐.",
+      "action": "GLM-5.3 모델의 인하된 요금이 적용되는지 확인하고 조직 API 키 도입 필요성 검토.",
+      "action_required": false,
+      "deadline": null,
+      "days_left": null,
+      "published": null,
+      "models": [],
+      "replacement": null,
+      "replacements": [],
+      "excerpt": null,
+      "url": "https://docs.together.ai/docs/changelog#december-10-2026",
+      "engine": "llm:gemini",
+      "confidence": null
+    }
+  ],
+  "audio": {
+    "title": "2026-12-30 (수) 2분 브리핑",
+    "audio": "audio/2026-12-30.mp3",
+    "script": "audio/2026-12-30.txt",
+    "duration_sec": 135.1,
+    "size_bytes": 1081580,
+    "items_count": 5,
+    "engine": "gemini-tts",
+    "hosts": [
+      "수진",
+      "민재"
+    ]
+  }
+}

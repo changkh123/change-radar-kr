@@ -1,0 +1,47 @@
+{
+  "site": "팟캣 오이지 · Podcat Oh Easy",
+  "updated_at": "2026-12-30T09:48:23+09:00",
+  "latest": "2026-12-30",
+  "digests": [
+    {
+      "date": "2026-12-30",
+      "weekday": "수",
+      "title": "체인지레이더 KR — 2026-12-30 (수) 다이제스트",
+      "meta": "후보 6건 중 5건 선별 · 생성 2026-12-30 08:46 KST · Gemini Flash-Lite 요약",
+      "generated_at": "2026-12-30 08:46 KST",
+      "engine": "gemini",
+      "engine_note": "Gemini Flash-Lite 요약",
+      "candidates_total": 6,
+      "selected_count": 5,
+      "items_count": 5,
+      "audio": {
+        "title": "2026-12-30 (수) 2분 브리핑",
+        "audio": "audio/2026-12-30.mp3",
+        "script": "audio/2026-12-30.txt",
+        "duration_sec": 135.1,
+        "size_bytes": 1081580,
+        "items_count": 5,
+        "engine": "gemini-tts",
+        "hosts": [
+          "수진",
+          "민재"
+        ]
+      },
+      "data": "data/2026-12-30.json"
+    },
+    {
+      "date": "2026-12-29",
+      "weekday": "화",
+      "title": "체인지레이더 KR — 2026-12-29 (화) 다이제스트",
+      "meta": "후보 8건 중 4건 선별 · 생성 2026-12-29 23:27 KST · 규칙 필터 프리뷰(LLM 키 없음)",
+      "generated_at": "2026-12-29 23:27 KST",
+      "engine": "none",
+      "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
+      "candidates_total": 8,
+      "selected_count": 4,
+      "items_count": 4,
+      "audio": null,
+      "data": "data/2026-12-29.json"
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+팟캣 오이지 · Podcat Oh Easy — 구조화 아카이브 JSON 작성기.
+
+매 다이제스트 실행마다:
+  docs/data/YYYY-MM-DD.json  — 그 날 선별 항목 전체의 구조화 JSON
+  docs/data/index.json       — 날짜별 요약 목록(최신순)
+
+웹/PWA(docs/index.html)는 이 JSON 들과 docs/audio/index.json 만 읽어서 동작한다.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+WEEKDAY_KO = ["월", "화", "수", "목", "금", "토", "일"]
+
+SEVERITY_KO = {
+    "security": "보안",
+    "breaking": "브레이킹·디프리케이션",
+    "cost": "비용·한도",
+    "feature": "실무 변경",
+}
+
+# LLM 출력에서 자주 나오는 표기 오류 교정(대본·데이터 공용).
+TYPO_FIXES: list[tuple[str, str]] = [
+    ("gpt-opus-5-6", "claude-opus-5-6"),
+    ("gpt-opus-5-5", "claude-opus-5-5"),
+    ("인프런스", "인퍼런스"),
+]
+
+_MODEL_LIKE_RE = re.compile(
+    r"\b(?:gpt|claude|gemini|deepseek|glm|qwen|llama|mistral|o[1-9]|grok|command|sonar|tts|whisper)"
+    r"[A-Za-z0-9._\-]*[A-Za-z0-9]\b"
+)
+
+
+def sanitize_typos(text: str) -> str:
+    """알려진 표기 오류를 교정한다(모델 ID·용어)."""
+    if not text:
+        return text
+    out = text
+    for wrong, right in TYPO_FIXES:
+        out = out.replace(wrong, right)
+    # 'gpt-opus-...' 라는 조합은 존재하지 않는다 — Anthropic 모델 ID 로 교정
+    out = re.sub(r"\bgpt-(opus-[A-Za-z0-9._\-]+)", r"claude-\1", out)
+    return out
+
+
+def find_unknown_model_ids(text: str, context: str) -> list[str]:
+    """텍스트에 등장하는 모델류 토큰 중 원문 맥락에 없는 것을 찾아 반환(로그용)."""
+    if not text:
+        return []
+    ctx = (context or "").lower()
+    unknown: list[str] = []
+    for m in _MODEL_LIKE_RE.finditer(text):
+        tok = m.group(0)
+        if tok.lower() not in ctx and tok not in unknown:
+            unknown.append(tok)
+    return unknown
+
+
+def _severity_label(sev: str | None) -> str:
+    return SEVERITY_KO.get((sev or "").lower(), sev or "")
+
+
+def _split_replacements(replacement: Any) -> list[str]:
+    if not replacement:
+        return []
+    if isinstance(replacement, list):
+        raw = [str(x) for x in replacement]
+    else:
+        raw = re.split(r",|또는|\bor\b|/", str(replacement))
+    out: list[str] = []
+    for x in raw:
+        x = x.strip(" .·")
+        if x and x not in out:
+            out.append(x)
+    return out
+
+
+def _extract_excerpt(r: dict) -> str | None:
+    """규칙 프리뷰의 '원문 발췌:' 줄이나 원문 제목에서 발췌를 꺼낸다."""
+    for line in r.get("summary_kr_3lines") or []:
+        s = str(line)
+        if s.startswith("원문 발췌:"):
+            return s.split(":", 1)[1].strip() or None
+    return None
+
+
+def item_to_record(r: dict, day: str) -> dict:
+    """선별 항목(result dict) 1건 → 웹 아카이브용 구조화 레코드."""
+    title = sanitize_typos(str(r.get("title_ko") or r.get("original_title") or "")).strip()
+    summary = [sanitize_typos(str(s)) for s in (r.get("summary_kr_3lines") or []) if str(s).strip()]
+    impact = sanitize_typos(str(r.get("impact_kr") or ""))
+    action = sanitize_typos(str(r.get("action_kr") or ""))
+    affected = [sanitize_typos(str(a)) for a in (r.get("affected") or []) if str(a).strip()]
+    replacement = r.get("replacement")
+    replacements = _split_replacements(sanitize_typos(str(replacement)) if replacement else None)
+    url = str(r.get("source_url") or r.get("url") or "")
+    rec = {
+        "id": str(r.get("id") or ""),
+        "date": day,
+        "priority": str(r.get("grade") or ""),
+        "severity": str(r.get("severity") or ""),
+        "category": _severity_label(r.get("severity")),
+        "source": str(r.get("source_name") or r.get("vendor") or ""),
+        "source_id": str(r.get("source_id") or ""),
+        "vendor": str(r.get("vendor") or ""),
+        "title": title,
+        "original_title": str(r.get("original_title") or ""),
+        "summary": summary,
+        "why_it_matters": impact,
+        "action": action,
+        "action_required": bool(r.get("action_required")),
+        "deadline": r.get("deadline") or None,
+        "days_left": r.get("days_left"),
+        "published": r.get("published") or None,
+        "models": affected,
+        "replacement": replacement or None,
+        "replacements": replacements,
+        "excerpt": _extract_excerpt(r),
+        "url": url,
+        "engine": str(r.get("engine") or "rule"),
+        "confidence": r.get("confidence"),
+    }
+    return rec
+
+
+def build_day_payload(selected: list[dict], meta: dict) -> dict:
+    now: datetime = meta["now"]
+    day = now.strftime("%Y-%m-%d")
+    weekday = WEEKDAY_KO[now.weekday()]
+    items = [item_to_record(r, day) for r in selected]
+    return {
+        "date": day,
+        "weekday": weekday,
+        "title": f"체인지레이더 KR — {day} ({weekday})",
+        "podcast": "팟캣 오이지",
+        "mode": meta.get("mode", "digest"),
+        "generated_at": f"{now.strftime('%Y-%m-%d %H:%M')} KST",
+        "generated_at_iso": now.isoformat(timespec="seconds"),
+        "candidates_total": meta.get("candidates_total", 0),
+        "selected_count": len(items),
+        "engine": meta.get("llm_used", "none"),
+        "engine_note": meta.get("engine_note", ""),
+        "meta": (f"후보 {meta.get('candidates_total', 0)}건 중 {len(items)}건 선별 · "
+                 f"생성 {now.strftime('%Y-%m-%d %H:%M')} KST"
+                 + (f" · {meta.get('engine_note')}" if meta.get("engine_note") else "")),
+        "items": items,
+        "audio": None,
+    }
+
+
+def _rel(path: Path, docs: Path) -> str:
+    try:
+        return path.relative_to(docs).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def write_daily_data(docs: Path, selected: list[dict], meta: dict) -> list[str]:
+    """docs/data/YYYY-MM-DD.json 과 docs/data/index.json 을 갱신한다."""
+    data_dir = docs / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    payload = build_day_payload(selected, meta)
+    day_path = data_dir / f"{payload['date']}.json"
+    # 기존 파일에 audio 메타가 이미 있으면 보존
+    if day_path.exists():
+        try:
+            prev = json.loads(day_path.read_text(encoding="utf-8"))
+            if isinstance(prev, dict) and prev.get("audio"):
+                payload["audio"] = prev["audio"]
+        except Exception:
+            pass
+    day_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    rebuild_data_index(docs)
+    return [str(day_path), str(data_dir / "index.json")]
+
+
+def rebuild_data_index(docs: Path) -> None:
+    """docs/data/????-??-??.json 을 훑어 최신순 index.json 을 다시 쓴다."""
+    data_dir = docs / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+    digests: list[dict] = []
+    for p in sorted(data_dir.glob("????-??-??.json"), reverse=True):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(d, dict):
+            continue
+        digests.append({
+            "date": d.get("date") or p.stem,
+            "weekday": d.get("weekday", ""),
+            "title": d.get("title", ""),
+            "meta": d.get("meta", ""),
+            "generated_at": d.get("generated_at", ""),
+            "engine": d.get("engine", ""),
+            "engine_note": d.get("engine_note", ""),
+            "candidates_total": d.get("candidates_total", 0),
+            "selected_count": d.get("selected_count", len(d.get("items") or [])),
+            "items_count": len(d.get("items") or []),
+            "audio": d.get("audio"),
+            "data": f"data/{p.stem}.json",
+        })
+    digests.sort(key=lambda x: x["date"], reverse=True)
+    index = {
+        "site": "팟캣 오이지 · Podcat Oh Easy",
+        "updated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "latest": digests[0]["date"] if digests else None,
+        "digests": digests,
+    }
+    (data_dir / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n",
+                                         encoding="utf-8")
+
+
+def set_audio_meta(docs: Path, date: str, audio_meta: dict | None) -> bool:
+    """docs/data/YYYY-MM-DD.json 의 audio 필드를 갱신한다."""
+    day_path = docs / "data" / f"{date}.json"
+    if not day_path.exists() or not isinstance(audio_meta, dict):
+        return False
+    try:
+        d = json.loads(day_path.read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    d["audio"] = audio_meta
+    day_path.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    rebuild_data_index(docs)
+    return True
