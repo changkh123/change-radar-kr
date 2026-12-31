@@ -6,10 +6,12 @@ name: change-radar-kr
 #   → 매 실행 후 state/seen.json·docs/ 를 커밋해 활동을 유지한다(아래 마지막 스텝).
 on:
   schedule:
-    # 평일 07:43 KST 다이제스트 (UTC 22:43 일~목 = KST 월~금 07:43)
-    - cron: '43 22 * * 0-4'
-    # 평일 12:43 KST 긴급 스캔 (UTC 03:43 월~금 = KST 월~금 12:43) — P0 만, 없으면 무발송
-    - cron: '43 3 * * 1-5'
+    # 평일 07:43 KST 다이제스트 + 같은 아침 08:43 KST 예비 (UTC 22~23시 일~목)
+    - cron: '43 22-23 * * 0-4'
+    # 평일 09:43 · 10:43 · 11:43 KST 예비 (UTC 00~02시 월~금) — 오늘 방송이 이미 있으면 3단계에서 건너뛴다
+    - cron: '43 0-2 * * 1-5'
+    # 평일 12:43 KST 긴급 스캔 + 13:43 ~ 15:43 KST 예비 (UTC 03~06시 월~금) — P0 만, 없으면 무발송
+    - cron: '43 3-6 * * 1-5'
   workflow_dispatch:
     inputs:
       mode:
@@ -68,7 +70,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             MODE="${{ inputs.mode }}"
             DRY="${{ inputs.dry_run }}"
-          elif [ "${{ github.event.schedule }}" = "43 3 * * 1-5" ]; then
+          elif [ "${{ github.event.schedule }}" = "43 3-6 * * 1-5" ]; then
             MODE="urgent"
             DRY="false"
           else
@@ -81,7 +83,35 @@ jobs:
           echo "dry_run=$DRY" >> "$GITHUB_OUTPUT"
           echo "::notice title=change-radar-kr::mode=${MODE} dry_run=${DRY}"
 
+      - name: Catch-up guard (skip digest retry if today's digest already exists)
+        id: guard
+        if: github.event_name == 'schedule' && steps.resolve.outputs.mode == 'digest'
+        shell: bash
+        run: |
+          TODAY=$(TZ=Asia/Seoul date +%F)
+          if python3 - "$TODAY" <<'PY'
+          import json, sys
+          from pathlib import Path
+          p = Path('docs/data/index.json')
+          today = sys.argv[1]
+          try:
+              d = json.loads(p.read_text(encoding='utf-8'))
+              hit = any(str(x.get('date')) == today for x in (d.get('digests') or []))
+          except Exception:
+              hit = False
+          print(f"today={today} digest_exists={hit}")
+          sys.exit(0 if hit else 1)
+          PY
+          then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=change-radar-kr::오늘($TODAY) 다이제스트가 이미 있어 이 예약 실행은 건너뜁니다."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=change-radar-kr::오늘($TODAY) 다이제스트가 아직 없어 이번 예약 실행으로 진행합니다."
+          fi
+
       - name: Run radar
+        if: steps.guard.outputs.skip != 'true'
         env:
           # LLM (선택 — 없으면 규칙 필터 프리뷰로 동작)
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -109,7 +139,7 @@ jobs:
           python run.py "${ARGS[@]}"
 
       - name: Commit state and archive (keeps scheduled workflow active)
-        if: always() && steps.resolve.outputs.dry_run != 'true'
+        if: always() && steps.resolve.outputs.dry_run != 'true' && steps.guard.outputs.skip != 'true'
         shell: bash
         run: |
           git config user.name  "github-actions[bot]"
