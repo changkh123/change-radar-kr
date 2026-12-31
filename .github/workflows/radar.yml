@@ -148,7 +148,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "변경 없음 — 커밋 생략 (긴급 스캔 무발송 등)"
           else
-            # 주의: 메시지에 [skip ci] 를 넣지 않는다 — Cloudflare Workers Builds 가 [skip ci] 커밋을 건너뛰어 사이트가 안 바뀐다 (2026-12-31)
+            # 주의: 커밋 메시지에 skip-ci 태그를 넣지 않는다 — Cloudflare Workers Builds 가 그 태그가 있는 커밋을 건너뛰어 사이트가 안 바뀐다 (2026-12-31)
             git commit -m "chore(radar): update seen state and archive"
             git push
           fi
