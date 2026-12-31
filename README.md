@@ -17,7 +17,7 @@ change-radar-kr/
 ├── audio_gen.py                   # 팟캐스트 오이지 5분 브리핑: 대본(LLM) → TTS 분할 합성 → 48kbps MP3
 ├── archive_data.py                # 구조화 아카이브 JSON(docs/data/*.json) · 표기 교정
 ├── sources.yaml                   # 핵심 10개 + Gemini API Changelog(신규용, enabled:true) + 보너스 6개(enabled:false)
-├── rules.yaml                     # 키워드·노이즈·소스 가중치·P0~P3 기준·상한·LLM 설정
+├── rules.yaml                     # 키워드·노이즈·소스 가중치·P0~P3 기준·상한·LLM 설정·리마인드(reminder)
 ├── prompt.md                      # LLM 배치 분류·한국어 요약 시스템 프롬프트
 ├── requirements.txt               # requests · PyYAML · lxml
 ├── .env.example                   # 환경변수 예시
@@ -129,6 +129,7 @@ python3 run.py --mode digest
 ⑥ 선별: 변경·종료 풀 — P0(보안·D-7 이내 셧다운) → P1(브레이킹·디프리케이션) → P2(가격·한도) → P3(실무 영향 큰 기본값·권한 변경),
    최대 5건(max_change_items), 그중 '디데이 임박'은 최대 3건. 그 뒤 **신규 출시(launch) 풀** — 최신 published → source_weight → confidence,
    최대 4건(max_launch_items). 표시·발송·아카이브·대본 순서는 항상 변경·종료 먼저, 신규 출시 마지막(총 최대 9건). urgent 모드는 P0만(launch 제외).
+⑥-2 **리마인드**(digest만): 오늘 선별이 `reminder.max_selected`(기본 3) 이하이면 지난 아카이브에서 ① 마감일이 `deadline_days`(45) 이내로 남은 항목 ② 원문 지문(`content_hash`)이 바뀐 항목을 다시 챙겨 메시지·아카이브·대본에 `리마인드` 섹션/코너로 싣는다(최대 `max_items`=4건, 마감 임박 먼저).
 ⑦ 발송: ntfy 푸시(POST https://ntfy.sh, 우선순위 3 — P0 포함·긴급이면 5, 4 KiB 한도로 항목 경계에서 분할) · ntfy 주제가 없으면 Telegram sendMessage(parse_mode=HTML, <=3900자 분할, HTML 이스케이프) — dry-run 아니고 자격증명 있을 때만.
    ok=true 확인 후에만 state·docs 갱신. 실패 시 state 유지 → 다음 런에서 재시도.
 ⑧ 아카이브: docs/YYYY-MM-DD.md/.html + index.html + feed.xml(RSS 2.0) → Cloudflare Pages 자동 배포
@@ -141,6 +142,24 @@ python3 run.py --mode digest
 | **P1** | 브레이킹·디프리케이션(마감일 명시, 디데이 8~45일 이내 포함) |
 | **P2** | 가격·무료 티어·레이트리밋 변경 |
 | **P3** | 실무 영향이 큰 신기능·기본값 변경(SDK 메이저, 권한·기본 모델 변경)과 구체 사실이 있는 **신규 출시(launch)** |
+
+### 리마인드 (rules.yaml `reminder`) — 오늘 선별이 적은 날
+오늘 선별(selected)이 적어 다이제스트가 비거나 짧은 날, 지난 방송에서 이미 다룬 뉴스 중 **아직 챙길 것**을 한 번 더 알린다.
+
+| 키 | 기본값 | 의미 |
+|---|---|---|
+| `enabled` | `true` | 리마인드 사용 여부 |
+| `max_selected` | `3` | 오늘 선별이 이 수 **이하**일 때만 작동 |
+| `lookback_days` | `30` | 지난 `docs/data/YYYY-MM-DD.json`을 훑는 범위(오늘 이전만) |
+| `deadline_days` | `45` | 마감일이 오늘부터 이 일수 이내로 남은 항목만 |
+| `updated_days` | `14` | '바뀐 내용' 감지는 지난 방송에 실린 지 이 일수 이내인 항목만 |
+| `max_items` | `4` | 리마인드 최대 건수(마감 임박 먼저, 그다음 바뀐 것) |
+
+- **deadline**: 아카이브 레코드의 `deadline`이 오늘부터 `0..deadline_days`일 남았으면 `{"kind":"deadline", "id", "title", "vendor", "deadline", "days_left", "url", "priority", "from_date"}`. `days_left` 오름차순.
+- **updated**: 각 항목은 `build_rule_result`가 원문 `title + body + shutdown_date`를 공백 정규화·소문자화한 sha1 `content_hash`를 계산해 결과 dict와 아카이브 레코드(`item_to_record`)에 저장한다. 다음 실행에서 수집한 항목의 해시와 달라지면 `{"kind":"updated", …, "note"}`로 뽑는다 — 마감일이 바뀌었으면 `마감일 2027-01-20 → 2027-01-25`, 그 외 `원문 내용이 바뀌었어요`. 해시가 없는 옛 레코드는 비교하지 않는다.
+- 중복 id는 한 번만(deadline 우선), 오늘 선별된 id는 제외. 긴급(urgent) 모드에서는 계산하지 않는다.
+- **출력**: Telegram `build_telegram_messages`는 항목 블록 뒤·푸터 앞에 `⏰ 리마인드` 섹션(`• ⏰ D-20 · 2027-01-20 · <제목> (<url>)`, `• 🔄 내용이 바뀜 · <제목> — <note> (<url>)`)을 붙이고, 선별 0건이어도 기존 안내 문구 뒤에 이어 붙인다(`telegram_max_chars` 분할·HTML 이스케이프 유지). `render_digest_markdown`·`render_archive_html`도 같은 섹션을 넣고, `docs/data/YYYY-MM-DD.json` 최상위에 `"reminders": [...]`가 실린다(웹은 모르는 필드라 무시).
+- **오디오**: `generate_daily_audio`는 `meta["reminders"]`가 있으면 대본에 `[리마인드]` 2턴 코너를 넣고(항목 뒤·마무리 앞, 챕터 `kind:"reminder"` · 라벨 `리마인드`), 선별 0건이어도 리마인드가 있으면 아카이브·오디오를 발행한다. 리마인드가 없으면 메시지·대본·챕터는 기존과 동일하게 동작한다.
 
 ### 팟캐스트 오이지 · 5분 브리핑 (audio_gen.py)
 - 선별 항목 순서(변경·종료 먼저 → 전환 멘트 → 신규 출시)로 Gemini Flash-Lite가 2인 대본(수진·민재)을 만든다. `outline` 골격으로 22~28턴, 발화 2,100~2,500자(절대 2,600자 이하, 사람이 말해 4분 30초~5분 30초). 분량이 범위 밖이면 최대 2번 다시 요청.

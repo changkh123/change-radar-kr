@@ -277,6 +277,29 @@ def load_config(config_dir: Path) -> tuple[dict, dict, list[Source], str]:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 리마인드 설정 (rules.yaml `reminder:` 블록 — 없으면 이 기본값으로 동작)
+# ═══════════════════════════════════════════════════════════════════════════
+
+REMINDER_DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    "max_selected": 3,      # 오늘 선별(selected)이 이 수 이하일 때만 작동
+    "lookback_days": 30,    # 지난 아카이브(docs/data/YYYY-MM-DD.json)를 훑는 범위
+    "deadline_days": 45,    # 마감일이 오늘부터 이 일수 이내로 남은 것만
+    "updated_days": 14,     # '바뀐 내용' 감지는 지난 방송에 실린 지 이 일수 이내인 항목만
+    "max_items": 4,         # 리마인드 최대 건수
+}
+
+
+def reminder_config(rules: dict) -> dict:
+    """rules.yaml 의 reminder 블록을 기본값과 합쳐 돌려준다."""
+    cfg = dict(REMINDER_DEFAULTS)
+    block = rules.get("reminder") if isinstance(rules, dict) else None
+    if isinstance(block, dict):
+        cfg.update(block)
+    return cfg
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # HTTP
 # ═══════════════════════════════════════════════════════════════════════════
 
@@ -1008,6 +1031,18 @@ def _family_list(affected: list[str]) -> list[str]:
     return fams
 
 
+def content_hash_for(item: Item) -> str:
+    """원문 지문 — 원문 title + body + 마감일(shutdown_date)을 공백 정규화·소문자화한 sha1.
+
+    아카이브 레코드에 실어 두고, 다음 실행에서 수집한 현재 원문의 해시와 달라지면
+    '원문 내용이 바뀐 항목(리마인드 updated)'으로 본다.
+    """
+    extra = item.extra or {}
+    parts = [str(item.title or ""), str(item.body or ""), str(extra.get("shutdown_date") or "")]
+    norm = WS_RE.sub(" ", " ".join(p.strip() for p in parts)).strip().lower()
+    return hashlib.sha1(norm.encode("utf-8", errors="ignore")).hexdigest()
+
+
 def build_rule_result(item: Item, ev: dict, rules: dict, today: date) -> dict:
     """규칙 필터 결과를 LLM 출력과 같은 모양의 구조화 프리뷰로 변환."""
     sev = ev["severity"]
@@ -1124,6 +1159,7 @@ def build_rule_result(item: Item, ev: dict, rules: dict, today: date) -> dict:
         "source_url": item.url,
         "is_noise": False,
         "engine": "rule",
+        "content_hash": content_hash_for(item),
         "rule": {"score": ev["score"], "source_weight": ev["source_weight"], "status": ev["status"],
                  "reason": ev["reason"], "categories": list(cats.keys()),
                  "hits": {k: v[:2] for k, v in cats.items()}, "weak_hits": ev.get("weak_hits", []),
@@ -1511,8 +1547,162 @@ def select_digest(results: list[dict], rules: dict, mode: str) -> list[dict]:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
+# 리마인드 — 오늘 선별이 적은 날, 지난 방송의 마감·바뀐 소식을 다시 챙긴다
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _parse_iso_date(s: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(s)[:10])
+    except Exception:
+        return None
+
+
+def compute_reminders(today: date, selected: list[dict], items_by_id: dict[str, Item],
+                      docs_dir: Path, rules: dict, mode: str = "digest") -> list[dict]:
+    """리마인드 후보 목록을 계산한다(긴급 모드면 항상 []).
+
+    - 오늘 선별(selected)이 reminder.max_selected 이하일 때만 작동.
+    - 지난 레코드: docs/data/????-??-??.json 중 오늘 이전, lookback_days 이내(최신 방송부터).
+    - deadline: 레코드에 deadline 이 있고 (deadline - today).days 가 0..deadline_days → days_left 오름차순.
+    - updated : 현재 수집 항목의 content_hash 가 레코드의 content_hash 와 다름
+                (지난 방송에 실린 지 updated_days 이내인 레코드만) → note 에 바뀐 점.
+    - 중복 id 는 한 번만(deadline 우선), 마감 임박 먼저 그다음 바뀐 것, 최대 max_items 건.
+    """
+    if mode == "urgent":
+        return []
+    cfg = reminder_config(rules)
+    if not bool(cfg.get("enabled", True)):
+        return []
+    try:
+        max_selected = int(cfg.get("max_selected", 3))
+        lookback_days = int(cfg.get("lookback_days", 30))
+        deadline_days = int(cfg.get("deadline_days", 45))
+        updated_days = int(cfg.get("updated_days", 14))
+        max_items = int(cfg.get("max_items", 4))
+    except (TypeError, ValueError):
+        return []
+    if max_items <= 0 or len(selected) > max_selected:
+        return []
+
+    selected_ids = {str(r.get("id") or "") for r in selected}
+    data_dir = Path(docs_dir) / "data"
+    if not data_dir.is_dir():
+        return []
+    earliest = today - timedelta(days=max(0, lookback_days))
+    updated_since = today - timedelta(days=max(0, updated_days))
+
+    day_files: list[tuple[date, Path]] = []
+    for p in data_dir.glob("????-??-??.json"):
+        d = _parse_iso_date(p.stem)
+        if d is None or d >= today or d < earliest:
+            continue
+        day_files.append((d, p))
+    day_files.sort(key=lambda x: x[0], reverse=True)  # 최신 방송부터 — 최근 방송의 from_date 를 쓴다
+
+    deadline_cands: list[dict] = []
+    updated_cands: list[dict] = []
+    seen_ids: set[str] = set()
+    for day_d, path in day_files:
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(doc, dict):
+            continue
+        for rec in (doc.get("items") or []):
+            if not isinstance(rec, dict):
+                continue
+            rid = str(rec.get("id") or "")
+            if not rid or rid in selected_ids or rid in seen_ids:
+                continue
+            title = str(rec.get("title") or rec.get("original_title") or "").strip()
+            vendor = str(rec.get("vendor") or rec.get("source") or "").strip()
+            url = str(rec.get("url") or "").strip()
+            priority = str(rec.get("priority") or rec.get("grade") or "").strip()
+            base = {"id": rid, "title": title, "vendor": vendor, "url": url,
+                    "priority": priority, "from_date": day_d.isoformat()}
+            # ① 마감일이 아직 남아 있는 것
+            dl = _parse_iso_date(rec.get("deadline")) if rec.get("deadline") else None
+            if dl is not None:
+                days_left = (dl - today).days
+                if 0 <= days_left <= deadline_days:
+                    seen_ids.add(rid)
+                    deadline_cands.append({"kind": "deadline", **base,
+                                           "deadline": dl.isoformat(), "days_left": days_left})
+                    continue
+            # ② 그 사이 원문 내용이 바뀐 것 — 해시가 있는 레코드 + 최근(updated_days) 방송분만
+            old_hash = str(rec.get("content_hash") or "")
+            it = items_by_id.get(rid) if items_by_id else None
+            if not old_hash or it is None or day_d < updated_since:
+                continue
+            if content_hash_for(it) == old_hash:
+                continue
+            old_dl = dl
+            new_dl = _parse_iso_date((it.extra or {}).get("shutdown_date")) if (it.extra or {}).get("shutdown_date") else None
+            if new_dl != old_dl:
+                note = f"마감일 {old_dl.isoformat() if old_dl else '미정'} → {new_dl.isoformat() if new_dl else '미정'}"
+            else:
+                note = "원문 내용이 바뀌었어요"
+            days_left = (new_dl - today).days if new_dl else None
+            if days_left is not None and days_left < 0:
+                days_left = None
+            seen_ids.add(rid)
+            updated_cands.append({"kind": "updated", **base,
+                                  "deadline": new_dl.isoformat() if new_dl else (rec.get("deadline") or None),
+                                  "days_left": days_left, "note": note})
+
+    deadline_cands.sort(key=lambda r: (r["days_left"], r.get("deadline") or "", r["id"]))
+    updated_cands.sort(key=lambda r: (r.get("from_date") or "", r["id"]), reverse=True)
+    out: list[dict] = []
+    for c in deadline_cands + updated_cands:
+        if len(out) >= max_items:
+            break
+        out.append(c)
+    return out
+
+
+# ═══════════════════════════════════════════════════════════════════════════
 # Telegram HTML 메시지 · 아카이브 렌더링
 # ═══════════════════════════════════════════════════════════════════════════
+
+REMINDER_HEADING_MD = "⏰ 리마인드 — 오늘 새 소식이 적어 지난 방송 것도 다시 챙겨요"
+
+
+def render_reminder_block(reminders: list[dict]) -> str:
+    """Telegram HTML 리마인드 섹션(항목 블록 뒤·푸터 앞)."""
+    lines = [f"⏰ <b>리마인드</b> — 오늘 새 소식이 적어 지난 방송 것도 다시 챙겨요"]
+    for rm in reminders:
+        title = esc(rm.get("title") or "")
+        url = esc(rm.get("url") or "")
+        if str(rm.get("kind")) == "deadline":
+            line = f"• ⏰ D-{esc(rm.get('days_left'))} · {esc(rm.get('deadline') or '')} · {title}"
+            if url:
+                line += f" ({url})"
+        else:
+            line = f"• 🔄 내용이 바뀜 · {title}"
+            if rm.get("note"):
+                line += f" — {esc(rm['note'])}"
+            if url:
+                line += f" ({url})"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def _reminder_md_lines(reminders: list[dict]) -> list[str]:
+    out = [f"## {REMINDER_HEADING_MD}", ""]
+    for rm in reminders:
+        title = str(rm.get("title") or "")
+        url = str(rm.get("url") or "")
+        link = f"[{title}]({url})" if url else title
+        from_d = f" (지난 방송 {rm.get('from_date')})" if rm.get("from_date") else ""
+        if str(rm.get("kind")) == "deadline":
+            out.append(f"- ⏰ **D-{rm.get('days_left')}** · {rm.get('deadline')} · {link}{from_d}")
+        else:
+            note = f" — {rm.get('note')}" if rm.get("note") else ""
+            out.append(f"- 🔄 **내용이 바뀜** · {link}{note}{from_d}")
+    out.append("")
+    return out
+
 
 def render_item_block(r: dict, rules: dict) -> str:
     grades_cfg = rules["grades"]
@@ -1537,10 +1727,15 @@ def render_item_block(r: dict, rules: dict) -> str:
 
 
 def build_telegram_messages(selected: list[dict], meta: dict, rules: dict) -> list[str]:
-    """Telegram HTML 메시지 목록(<= telegram_max_chars 로 분할)."""
+    """Telegram HTML 메시지 목록(<= telegram_max_chars 로 분할).
+
+    meta["reminders"] 가 있으면 항목 블록 뒤·푸터 앞에 리마인드 섹션을 붙인다.
+    선별이 0건이어도 리마인드가 있으면 기존 안내 문구 뒤에 리마인드 섹션이 이어진다.
+    """
     limit = int((rules.get("limits") or {}).get("telegram_max_chars", 3900))
     now: datetime = meta["now"]
     mode = meta["mode"]
+    reminders = meta.get("reminders") or []
     header_line = "🛰 <b>체인지레이더 KR</b>"
     if mode == "urgent":
         header_line = "🚨 <b>체인지레이더 KR · 긴급(P0)</b>"
@@ -1553,14 +1748,17 @@ def build_telegram_messages(selected: list[dict], meta: dict, rules: dict) -> li
         foot_parts.append(f'아카이브 <a href="{esc_attr(meta["site_url"])}">{esc(meta["site_url"].replace("https://", "").rstrip("/"))}</a>')
     footer = "<i>" + esc(" · ".join(foot_parts)) + "</i>"
 
-    if not selected:
-        if mode == "urgent":
-            return []  # 긴급은 P0 없으면 무발송(무음)
-        body = "오늘은 기준을 넘는 변경이 없습니다. 후보를 확인했지만 P1~P3 조건에 맞는 항목이 없었습니다."
-        msg = f"{header_line}\n\n{body}\n\n{footer}"
-        return [msg]
+    if not selected and mode == "urgent":
+        return []  # 긴급은 P0 없으면 무발송(무음)
 
-    blocks = [render_item_block(r, rules) for r in selected]
+    blocks: list[str] = []
+    if not selected:
+        blocks.append("오늘은 기준을 넘는 변경이 없습니다. 후보를 확인했지만 P1~P3 조건에 맞는 항목이 없었습니다.")
+    else:
+        blocks = [render_item_block(r, rules) for r in selected]
+    if reminders:
+        blocks.append(render_reminder_block(reminders))
+
     chunks: list[str] = []
     cur = header_line
     for b in blocks:
@@ -1582,9 +1780,10 @@ def render_digest_markdown(selected: list[dict], meta: dict, rules: dict) -> str
     out.append(f"> 후보 {meta['candidates_total']}건 중 {len(selected)}건 선별 · 생성 {now.strftime('%Y-%m-%d %H:%M')} KST"
                + (f" · {meta['engine_note']}" if meta.get("engine_note") else ""))
     out.append("")
+    reminders = meta.get("reminders") or []
     if not selected:
         out.append("해당 변경이 없습니다.")
-        return "\n".join(out) + "\n"
+        out.append("")
     for r in selected:
         grade = r.get("grade") or ""
         sev = sev_ko.get(r.get("severity"), r.get("severity"))
@@ -1599,6 +1798,8 @@ def render_digest_markdown(selected: list[dict], meta: dict, rules: dict) -> str
         out.append(f"- **지금 할 일**: {r.get('action_kr')}")
         out.append(f"- 원문: <{r.get('source_url')}>")
         out.append("")
+    if reminders:
+        out.extend(_reminder_md_lines(reminders))
     return "\n".join(out).rstrip() + "\n"
 
 
@@ -1615,6 +1816,10 @@ h2{font-size:1.05rem;margin:0 0 6px}
 .tag{font-size:.85rem;font-weight:700}
 .p0 .tag{color:#d93025}.p1 .tag{color:#e37400}.p2 .tag{color:#b08d00}.p3 .tag{color:#1a73e8}
 .dl{font-size:.85rem;color:#c5221f;font-weight:600}
+.reminders{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:14px 16px;margin:0 0 14px}
+.reminders h2{font-size:1rem;margin:0 0 6px}
+.reminders ul{margin:6px 0 0;padding-left:18px}
+@media (prefers-color-scheme:dark){.reminders{background:#2a2313;border-color:#5a4a1f}}
 em{color:#777}
 a{color:#1a73e8}
 footer{margin-top:24px;color:#888;font-size:.82rem}
@@ -1652,6 +1857,21 @@ def render_archive_html(selected: list[dict], meta: dict, rules: dict) -> str:
         parts.append(f"<li><b>지금 할 일</b>: {esc(r.get('action_kr'))}</li>")
         parts.append(f'<li>🔗 <a href="{esc_attr(r.get("source_url"))}">원문 · {esc(r.get("source_name"))}</a></li>')
         parts.append("</ul></article>")
+    reminders = meta.get("reminders") or []
+    if reminders:
+        parts.append('<section class="reminders">')
+        parts.append(f"<h2>{esc(REMINDER_HEADING_MD)}</h2><ul>")
+        for rm in reminders:
+            url = str(rm.get("url") or "")
+            title = esc(rm.get("title") or "")
+            link = f'<a href="{esc_attr(url)}">{title}</a>' if url else title
+            from_d = f' <em>(지난 방송 {esc(rm.get("from_date") or "")})</em>' if rm.get("from_date") else ""
+            if str(rm.get("kind")) == "deadline":
+                parts.append(f'<li>⏰ <b>D-{esc(rm.get("days_left"))}</b> · {esc(rm.get("deadline") or "")} · {link}{from_d}</li>')
+            else:
+                note = f" — {esc(rm.get('note'))}" if rm.get("note") else ""
+                parts.append(f'<li>🔄 <b>내용이 바뀜</b> · {link}{note}{from_d}</li>')
+        parts.append("</ul></section>")
     parts.append('<footer>AI 요약입니다. 숫자·모델 ID·날짜는 원문 링크에서 꼭 확인하세요.<br>'
                  '<a href="index.html">아카이브 목록</a> · <a href="feed.xml">RSS</a></footer>')
     parts.append("</main></body></html>")
@@ -1768,6 +1988,7 @@ def record_to_result(rec: dict) -> dict:
         "source_url": rec.get("url") or "",
         "engine": rec.get("engine") or "rule",
         "confidence": rec.get("confidence"),
+        "content_hash": rec.get("content_hash") or None,
         "providers": list(rec.get("providers") or []),
         "migration": rec.get("migration") or None,
     }
@@ -1843,6 +2064,7 @@ def _merged_payload_and_meta(prev: dict, merged: list[dict], meta: dict) -> tupl
     engine_note = prev.get("engine_note") if prev.get("engine_note") is not None else meta.get("engine_note", "")
     payload = dict(prev)
     payload["items"] = merged
+    payload["reminders"] = meta.get("reminders") or prev.get("reminders") or []
     payload["selected_count"] = len(merged)
     payload["candidates_total"] = candidates_total
     payload["meta"] = (f"후보 {candidates_total}건 중 {len(merged)}건 선별 · 생성 {generated_at}"
@@ -2320,6 +2542,19 @@ def main(argv: list[str] | None = None) -> int:
         r["selected"] = r["id"] in selected_ids
     log(f"④ 선별: {len(selected)}건 " + ", ".join(f"{r['grade']}:{r['title_ko'][:40]}" for r in selected))
 
+    # ⑥-2 리마인드 — 오늘 선별이 적으면 지난 방송의 마감·바뀐 소식을 다시 챙긴다(digest만)
+    reminders: list[dict] = []
+    if mode != "urgent":
+        try:
+            reminders = compute_reminders(today, selected, items_by_id, config_dir / "docs", rules, mode=mode)
+        except Exception as e:
+            log(f"  ! 리마인드 계산 실패(계속): {e}")
+            reminders = []
+        if reminders:
+            log(f"  리마인드 {len(reminders)}건: " + ", ".join(
+                (f"D-{r.get('days_left')}" if r.get("kind") == "deadline" else "바뀜") +
+                f":{str(r.get('title') or '')[:32]}" for r in reminders))
+
     # ⑦ 메시지 · 아카이브
     site_url = os.environ.get("SITE_URL", "").strip()
     meta = {
@@ -2328,6 +2563,7 @@ def main(argv: list[str] | None = None) -> int:
         "candidates_total": len(cand_results), "selected_total": len(selected),
         "engine_note": engine_note, "llm_used": llm_used, "llm_calls": llm.calls,
         "llm_errors": llm_errors[:5], "site_url": site_url, "today": today.isoformat(),
+        "reminders": reminders,
     }
     messages = build_telegram_messages(selected, meta, rules)
     digest_md = render_digest_markdown(selected, meta, rules)
@@ -2356,6 +2592,7 @@ def main(argv: list[str] | None = None) -> int:
                 for r in results if not r.get("passed")
             ],
             "digest": selected,
+            "reminders": reminders,
             "messages_html": messages,
             "messages_plain": [telegram_plain(m) for m in messages],
         }

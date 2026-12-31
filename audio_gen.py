@@ -66,19 +66,22 @@ SCRIPT_SYSTEM_PROMPT = """너는 한국어 AI 개발 뉴스 팟캐스트 「팟�
 - 각 줄은 `수진: ...` 또는 `민재: ...` 형식으로 시작하고, 두 사람이 번갈아 말한다(총 22~28턴).
 - 입력 JSON의 `outline`은 이 대본의 턴별 골격이다(각 줄 `번호. 화자: 지시`). outline과 정확히 같은 수·순서·화자로, 각 줄의 지시 내용을 80~110자의 자연스러운 두세 문장으로 풀어 쓴다. outline에 없는 항목을 더하거나 순서·화자를 바꾸지 않는다.
   · outline이 비어 있을 때만 아래 턴 배분 공식을 따른다.
+- 입력 JSON에 `reminders`가 있고 outline에 `[리마인드]` 줄이 있으면, 모든 항목을 다 말한 뒤 마무리 인사 직전에 outline의 `[리마인드]` 줄들을 그대로 따라 지난 방송 소식을 다시 짚는 짧은 리마인드 코너(1~3턴)를 말한다. `reminders`가 없으면 리마인드 코너를 만들지 않는다.
+  · 리마인드에서는 각 항목의 제목·마감일·남은 일수(D-○)를 입력 값 그대로 말하고, 오늘 새 소식이 적어 지난 방송 것도 다시 챙긴다는 점을 짧게 알려 준다.
 - 첫 줄(수진)은 인사와 함께 반드시 `5분 브리핑`과 `팟캐스트 오~이지`를 말한다.
   예: "좋은 아침이에요! 12월 30일 수요일, 개발자 출근길 5분 브리핑, 팟캐스트 오~이지입니다. 저는 수진이고요."
 - 마지막 두 줄은 짧은 마무리 인사("내일 아침에 또 찾아오겠습니다" 등) 뒤에, 마지막 줄(민재)이 반드시 "이상, 팟캐스트 오~이지였습니다!"로 끝낸다.
   · 브랜드 마무리 문구는 오직 마지막 줄(민재)에서만 말하고, 그 뒤에 다른 줄을 덧붙이지 않는다.
 - 분량은 사람이 말해서 약 4분 30초~5분 30초(한국어 2,100~2,500자, 절대 2,600자를 넘기지 않는다)에 맞춘다.
   · 항목이 6건 안팎이면 각 변경 항목은 수진·민재가 두 번씩 주고받는 4턴 내외, 각 신규 항목은 2~3턴으로 다뤄 전체 22~28턴을 채워 2,100자를 넘긴다.
-  · 턴 배분 공식: 인사 2턴 + 변경·종료 항목당 3~4턴 + (신규 항목이 있으면) 전환 1턴 + 신규 항목당 2~3턴 + 마무리 2턴 = 22~28턴.
+  · 턴 배분 공식: 인사 2턴 + 변경·종료 항목당 3~4턴 + (신규 항목이 있으면) 전환 1턴 + 신규 항목당 2~3턴 + (리마인드가 있으면) 리마인드 2턴 + 마무리 2턴 = 22~28턴.
   · 한 턴은 두 문장 안팎, 70~100자로 충분히 풀어 말한다(너무 짧게 끊지 않는다). 짧으면 각 항목의 배경·영향·체크포인트를 보태서 채우고, 2,500자를 넘지 않게 한다.
 - 순서 규칙(반드시 지킨다):
   ① 입력 items는 변경·종료 항목이 먼저, `category`가 `launch`(신규 출시)인 항목이 뒤에 온다. 입력 순서를 그대로 따라간다.
   ② 먼저 변경·종료·비용·보안·실무 변경 항목들을 등급·마감 순으로 다룬다. 각 항목의 핵심(무엇이 바뀌는지, 언제인지/며칠 남았는지, 지금 할 일)을 빠뜨리지 않는다.
   ③ 변경 항목을 다 말한 뒤, "이제 새로 나온 것도 볼게요" 같은 자연스러운 전환 멘트로 `category`가 `launch`(또는 `신규 출시`)인 항목들을 소개한다. 신규 항목은 무엇이 나왔는지, 가격·한도·컨텍스트·지원 범위 같은 구체 사실, 써볼지 판단할 포인트를 짧게 짚는다.
   ④ 신규 출시 항목이 없으면 전환 멘트 없이 변경 항목만으로 자연스럽게 마무리한다. 변경 항목이 없고 신규만 있으면 인사 뒤 바로 신규 항목 본론으로 간다.
+  ⑤ [리마인드] 줄이 있으면 변경·신규 항목을 모두 말한 뒤, 마무리 인사 직전에 리마인드 코너를 말하고 자연스럽게 마무리로 넘어간다.
 - 선별된 모든 항목을 한 번씩은 다룬다(빠뜨리지 않는다).
 - 모델 ID·엔드포인트·파라미터·버전은 입력 데이터의 표기를 그대로 복사한다. 대소문자·하이픈·숫자를 바꾸지 말 것.
   (예: claude-opus-4-5-20251101, gpt-realtime-2.1, gpt-5.5-cyber-preview, GLM-5.3)
@@ -177,7 +180,55 @@ def clean_script(turns: list[dict], context_text: str = "", log=print) -> list[d
     return out
 
 
-def build_script_user_payload(items: list[dict], date_iso: str, weekday_ko: str) -> str:
+REMINDER_TURNS = 2  # 대본에 넣는 리마인드 코너 턴 수(짝수 — 마지막 턴이 민재가 되도록)
+
+
+def _reminder_brief(reminders: list[dict] | None) -> list[dict]:
+    """meta["reminders"] → 대본 페이로드용 짧은 목록(리마인드가 없으면 빈 리스트)."""
+    out: list[dict] = []
+    for rm in reminders or []:
+        if not isinstance(rm, dict):
+            continue
+        out.append({
+            "kind": str(rm.get("kind") or "deadline"),
+            "title": sanitize_typos(str(rm.get("title") or "")),
+            "deadline": rm.get("deadline"),
+            "days_left": rm.get("days_left"),
+            "note": sanitize_typos(str(rm.get("note") or "")) or None,
+            "from_date": rm.get("from_date"),
+        })
+    return out
+
+
+def _reminder_outline_specs(brief_rem: list[dict]) -> list[str]:
+    """outline 의 [리마인드] 2턴 골격 — reminders 를 앞뒤 묶음으로 나눠 담는다."""
+    def _one(rm: dict) -> str:
+        title = sanitize_typos(str(rm.get("title") or ""))
+        if str(rm.get("kind")) == "updated":
+            note = str(rm.get("note") or "원문 내용이 바뀌었어요")
+            s = f"내용이 바뀐 소식 — {title} ({note})"
+        else:
+            s = f"마감 임박 — {title} (마감 {rm.get('deadline') or ''}, D-{rm.get('days_left')})"
+        if rm.get("from_date"):
+            s += f" [지난 방송 {rm.get('from_date')}]"
+        return s
+
+    mid = (len(brief_rem) + 1) // 2
+    first = " / ".join(_one(r) for r in brief_rem[:mid])
+    second = " / ".join(_one(r) for r in brief_rem[mid:])
+    specs = [
+        '[리마인드] "마지막으로 지난 방송에서 챙겨 둔 마감·변경 소식이에요" 같은 전환으로 리마인드 코너를 열고 첫 묶음을 짚는다: '
+        + first,
+    ]
+    if second:
+        specs.append(f"[리마인드] 나머지 리마인드를 짚고 마무리로 넘어간다: {second}")
+    else:
+        specs.append("[리마인드] 이 내용이 아직 챙길 일로 남아 있음을 한 번 더 강조하고 마무리로 넘어간다.")
+    return specs
+
+
+def build_script_user_payload(items: list[dict], date_iso: str, weekday_ko: str,
+                              reminders: list[dict] | None = None) -> str:
     brief = []
     for i, r in enumerate(items, 1):
         sev = str(r.get("severity") or "").lower()
@@ -196,11 +247,15 @@ def build_script_user_payload(items: list[dict], date_iso: str, weekday_ko: str)
             "models": r.get("affected") or r.get("models") or [],
             "replacement": r.get("replacement"),
         })
-    return json.dumps({
+    payload: dict[str, Any] = {
         "date": date_iso,
         "weekday": weekday_ko,
         "items": brief,
-    }, ensure_ascii=False)
+    }
+    brief_rem = _reminder_brief(reminders)
+    if brief_rem:  # 리마인드가 없으면 기존 페이로드와 100% 동일(키 자체를 넣지 않는다)
+        payload["reminders"] = brief_rem
+    return json.dumps(payload, ensure_ascii=False)
 
 
 def request_script(payload: str, api_key: str, models: list[str], timeout: int = 60) -> tuple[list[dict], str]:
@@ -279,13 +334,16 @@ def _turn_budget(payload: str) -> tuple[int, int, int, int]:
     return n_change, n_launch, pc, pl
 
 
-def build_script_outline(items: list[dict], pc: int | None = None, pl: int | None = None) -> list[str]:
+def build_script_outline(items: list[dict], pc: int | None = None, pl: int | None = None,
+                         reminders: list[dict] | None = None) -> list[str]:
     """대본 턴별 골격(`3. 수진: [변경·종료] ...`) — 모델이 턴 수·순서·분량을 지키도록 명시한다.
 
     항상 변경·종료 항목 먼저, 신규 출시(launch) 항목은 전환 멘트 뒤에 온다. 마지막 턴은 민재.
+    reminders 가 있으면 항목 뒤·마무리 앞에 [리마인드] 2턴이 들어간다(없으면 기존과 100% 동일).
     """
     change = [r for r in items if str(r.get("severity") or "").lower() != "launch"]
     launch = [r for r in items if str(r.get("severity") or "").lower() == "launch"]
+    brief_rem = _reminder_brief(reminders)
     if pc is None or pl is None:
         pc, pl = _plan_turns(len(change), len(launch))
 
@@ -297,8 +355,14 @@ def build_script_outline(items: list[dict], pc: int | None = None, pl: int | Non
 
     specs: list[str] = []
     specs.append("인사: 날짜·요일과 함께 '개발자 출근길 5분 브리핑, 팟캐스트 오~이지입니다. 저는 수진이고요.'를 말한다.")
-    specs.append(f"오늘 목차: 변경·종료 {len(change)}건" + (f", 신규 출시 {len(launch)}건" if launch else "")
-                 + ". 변경·종료부터 먼저 보고 신규는 뒤에 소개한다는 흐름을 말한다.")
+    if not items and brief_rem:
+        specs.append("오늘 안내: 오늘 새로 선별된 변경은 없고, 지난 방송에서 챙겨 둔 마감·변경 소식을 리마인드로 다시 짚는다는 흐름을 말한다.")
+    else:
+        toc = (f"오늘 목차: 변경·종료 {len(change)}건" + (f", 신규 출시 {len(launch)}건" if launch else "")
+               + ". 변경·종료부터 먼저 보고 신규는 뒤에 소개한다는 흐름을 말한다.")
+        if brief_rem:
+            toc += " 마지막에 지난 방송에서 챙길 마감·바뀐 소식을 리마인드로 다시 짚는다고 덧붙인다."
+        specs.append(toc)
     for r in change:
         t, summ = _title(r), _summ(r)
         impact = sanitize_typos(str(r.get("impact_kr") or ""))
@@ -338,6 +402,8 @@ def build_script_outline(items: list[dict], pc: int | None = None, pl: int | Non
             if pl <= 2:
                 steps = [steps[0], f"가격·한도 같은 구체 사실과 써볼지 판단 포인트: {steps[1].split(': ', 1)[-1]} {action}"]
             specs.extend(steps[:pl])
+    if brief_rem:
+        specs.extend(_reminder_outline_specs(brief_rem))
     specs.append("마무리: 오늘 핵심을 한 줄로 정리하고 내일 아침에 다시 찾아오겠다는 인사를 한다.")
     specs.append("마지막 인사: '이상, 팟캐스트 오~이지였습니다!'")
 
@@ -437,19 +503,22 @@ def _item_markers(item: dict) -> list[str]:
     return out
 
 
-def plan_chapter_blocks(turns: list[dict], items: list[dict]) -> list[dict] | None:
-    """대본 turns를 항목 블록으로 나눈다(인트로 2턴 → 변경 항목 × pc → 전환+신규 × pl → 아웃트로).
+def plan_chapter_blocks(turns: list[dict], items: list[dict], reminders: list[dict] | None = None) -> list[dict] | None:
+    """대본 turns를 항목 블록으로 나눈다(인트로 2턴 → 변경 항목 × pc → 전환+신규 × pl → [리마인드] → 아웃트로).
 
     build_script_outline 과 같은 턴 배분을 쓰며, 생성된 대본이 그 구조와 맞고 각 블록에 그 항목의
     표지 토큰이 실제로 등장하는지 확인한다. 조금이라도 어긋나면 None(그날은 챕터 생략).
-    반환 블록: {kind: intro|item|outro, item, item_index(1-based), turn_start, turn_end}
+    reminders 가 있으면 마무리 앞에 kind="reminder" 블록(REMINDER_TURNS 턴)이 들어간다.
+    반환 블록: {kind: intro|item|reminder|outro, item, item_index(1-based), turn_start, turn_end}
     """
-    if not turns or not items:
+    brief_rem = _reminder_brief(reminders)
+    rem_turns = REMINDER_TURNS if brief_rem else 0
+    if not turns or (not items and not rem_turns):
         return None
     change = [(i + 1, r) for i, r in enumerate(items) if str(r.get("severity") or "").lower() != "launch"]
     launch = [(i + 1, r) for i, r in enumerate(items) if str(r.get("severity") or "").lower() == "launch"]
     pc, pl = _plan_turns(len(change), len(launch))
-    need = 2 + len(change) * pc + ((1 + len(launch) * pl) if launch else 0)
+    need = 2 + len(change) * pc + ((1 + len(launch) * pl) if launch else 0) + rem_turns
     n = len(turns)
     if n < need + 1:  # 최소한 아웃트로 한 턴은 있어야 한다
         return None
@@ -466,6 +535,10 @@ def plan_chapter_blocks(turns: list[dict], items: list[dict]) -> list[dict] | No
             end = (trans_start + 1 + pl) if j == 0 else i + pl
             blocks.append({"kind": "item", "item": r, "item_index": idx, "turn_start": start, "turn_end": end})
             i = end
+    if rem_turns:
+        blocks.append({"kind": "reminder", "item": None, "item_index": None,
+                       "turn_start": i, "turn_end": i + rem_turns})
+        i += rem_turns
     blocks.append({"kind": "outro", "item": None, "item_index": None, "turn_start": i, "turn_end": n})
     # 정합성 검증: 각 항목 블록에 그 항목의 표지 토큰이 등장해야 한다
     for b in blocks:
@@ -478,26 +551,47 @@ def plan_chapter_blocks(turns: list[dict], items: list[dict]) -> list[dict] | No
     return blocks
 
 
-def build_script_payload(items: list[dict], date_iso: str, weekday_ko: str) -> str:
-    """generate_daily_audio용 payload(기본 payload + outline)."""
-    payload = build_script_user_payload(items, date_iso, weekday_ko)
+def build_script_payload(items: list[dict], date_iso: str, weekday_ko: str,
+                         reminders: list[dict] | None = None) -> str:
+    """generate_daily_audio용 payload(기본 payload + outline).
+
+    reminders 가 없으면 기존과 100% 동일한 문자열을 만든다.
+    """
+    payload = build_script_user_payload(items, date_iso, weekday_ko, reminders)
     try:
         obj = json.loads(payload)
-        obj["outline"] = build_script_outline(items)
+        obj["outline"] = build_script_outline(items, reminders=reminders)
         return json.dumps(obj, ensure_ascii=False)
     except Exception:
         return payload
+
+
+def _payload_reminder_turns(payload: str) -> int:
+    """payload(JSON)에 reminders 가 있으면 리마인드 코너 턴 수를 돌려준다(없으면 0)."""
+    try:
+        obj = json.loads(payload)
+    except Exception:
+        return 0
+    return REMINDER_TURNS if obj.get("reminders") else 0
 
 
 def request_script_with_length(payload: str, api_key: str, models: list[str], log=print) -> tuple[list[dict], str]:
     """5분 분량(2,100~2,500자)에 맞을 때까지 최대 1+SCRIPT_LENGTH_RETRIES 번 대본을 요청한다.
 
     범위 안이면 바로 반환, 끝까지 범위 밖이면 목표(2,380자)에 가장 가까운 초안을 쓴다.
+    리마인드만 있는 날(선별 0건 + reminders)은 짧은 호흡의 리마인드 방송이므로 길이 재요청 없이 한 번에 쓴다.
     """
     n_change, n_launch, pc, pl = _turn_budget(payload)
-    total_turns = 2 + n_change * pc + ((1 + n_launch * pl) if n_launch else 0) + 2
+    rem_turns = _payload_reminder_turns(payload)
+    try:
+        _obj = json.loads(payload)
+    except Exception:
+        _obj = {}
+    reminder_only = bool(_obj.get("reminders")) and not (_obj.get("items") or [])
+    total_turns = 2 + n_change * pc + ((1 + n_launch * pl) if n_launch else 0) + rem_turns + 2
     structure = (f"인사 2턴 + 변경·종료 {n_change}건 × {pc}턴 = {n_change * pc}턴"
                  + (f" + 전환 1턴 + 신규 출시 {n_launch}건 × {pl}턴 = {1 + n_launch * pl}턴" if n_launch else "")
+                 + (f" + 리마인드 {rem_turns}턴" if rem_turns else "")
                  + " + 마무리 2턴")
     best: tuple[int, list[dict], str] | None = None
     extra = ""
@@ -507,6 +601,8 @@ def request_script_with_length(payload: str, api_key: str, models: list[str], lo
         log(f"  대본 초안 {attempt + 1}: {len(turns)}턴 · {chars}자 · model={model}")
         if best is None or abs(chars - SCRIPT_TARGET_CHARS) < abs(best[0] - SCRIPT_TARGET_CHARS):
             best = (chars, turns, model)
+        if reminder_only:
+            return turns, model
         if SCRIPT_MIN_CHARS <= chars <= SCRIPT_MAX_CHARS and 22 <= len(turns) <= 30:
             return turns, model
         if chars < SCRIPT_MIN_CHARS or len(turns) < 22:
@@ -837,6 +933,11 @@ class ChapterSynthesisError(RuntimeError):
 
 PCM_RATE = 24000
 PCM_BYTES_PER_SEC = PCM_RATE * 2  # mono 16-bit LE
+_BLOCK_LABELS = {"intro": "오프닝", "outro": "마무리", "reminder": "리마인드"}
+
+
+def _block_label(kind: str) -> str:
+    return _BLOCK_LABELS.get(str(kind or "")) or str(kind or "블록")
 
 
 def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: str,
@@ -899,7 +1000,7 @@ def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: s
         chunk_logs.append(make_tts_chunk_record(bi, chars, got.get("requested_model") or requested_model,
                                                 got["model"], total_attempts, total_ms, True))
         log(f"  TTS 블록 {bi}/{len(blocks)}: {b['kind']} · "
-            f"{chapter_label(b['item'].get('title_ko') or b['item'].get('title'), b['item'].get('vendor', '')) if b['item'] else b['kind']} · "
+            f"{chapter_label(b['item'].get('title_ko') or b['item'].get('title'), b['item'].get('vendor', '')) if b['item'] else _block_label(b['kind'])} · "
             f"{sec:.2f}s · model={got['model']} · {results[-1]['chars']}자")
     gap = b"\x00\x00" * int(PCM_RATE * TTS_CHUNK_GAP_SEC)
     starts: list[float] = []
@@ -921,6 +1022,8 @@ def synthesize_chaptered_audio(turns: list[dict], blocks: list[dict], api_key: s
             label = "오프닝"
         elif b["kind"] == "outro":
             label = "마무리"
+        elif b["kind"] == "reminder":
+            label = "리마인드"
         else:
             label = chapter_label(item.get("title_ko") or item.get("title"), item.get("vendor", ""))
         chapters.append({
@@ -1141,7 +1244,8 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     if not api_key:
         log("  오디오: GEMINI_API_KEY 없음 — 생성 건너뜀")
         return None
-    if not selected:
+    reminders = _reminder_brief(meta.get("reminders") or [])
+    if not selected and not reminders:
         log("  오디오: 선별 항목 0건 — 생성 건너뜀")
         return None
     if meta.get("mode", "digest") != "digest":
@@ -1155,9 +1259,11 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     audio_dir = docs / "audio"
     audio_dir.mkdir(parents=True, exist_ok=True)
 
-    # A) 대본
-    payload = build_script_payload(selected, day, weekday_ko)
+    # A) 대본 (리마인드가 있으면 짧은 리마인드 코너를 대본에 포함)
+    payload = build_script_payload(selected, day, weekday_ko, reminders=reminders or None)
     context_text = json.dumps(selected, ensure_ascii=False)
+    if reminders:
+        context_text += json.dumps(reminders, ensure_ascii=False)
     turns, script_model = request_script_with_length(payload, api_key, script_models or DEFAULT_SCRIPT_MODELS, log=log)
     turns = clean_script(turns, context_text, log=log)
     turns = normalize_script_ending(turns, log=log)
@@ -1165,7 +1271,7 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     log(f"  대본 생성: {len(turns)}턴 · {len(transcript)}자 · model={script_model}")
 
     # B) TTS 합성 — 항목 블록별 합성으로 실제 챕터 시각을 얻고, 실패하면 기존 조각 합성으로 폴백(챕터 없음)
-    blocks = plan_chapter_blocks(turns, selected)
+    blocks = plan_chapter_blocks(turns, selected, reminders=reminders or None)
     models_requested = _resolve_tts_models(tts_models)
     synth: dict
     if blocks:
@@ -1240,6 +1346,8 @@ def generate_daily_audio(docs: Path, selected: list[dict], meta: dict, *,
     }
     if synth.get("chapters"):
         audio_meta["chapters"] = synth["chapters"]
+    if reminders:
+        audio_meta["reminders_count"] = len(reminders)
     if synth.get("diagnostics"):
         audio_meta["diagnostics"] = synth["diagnostics"]
     update_audio_index(docs, {day: audio_meta})

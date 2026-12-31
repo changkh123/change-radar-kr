@@ -206,6 +206,7 @@ def item_to_record(r: dict, day: str) -> dict:
         "url": url,
         "engine": str(r.get("engine") or "rule"),
         "confidence": r.get("confidence"),
+        "content_hash": r.get("content_hash") or None,
     }
     rec["providers"] = detect_providers(rec)
     mig = normalize_migration(r.get("migration"))
@@ -235,6 +236,7 @@ def build_day_payload(selected: list[dict], meta: dict) -> dict:
                  f"생성 {now.strftime('%Y-%m-%d %H:%M')} KST"
                  + (f" · {meta.get('engine_note')}" if meta.get("engine_note") else "")),
         "items": items,
+        "reminders": meta.get("reminders") or [],
         "audio": None,
     }
 
