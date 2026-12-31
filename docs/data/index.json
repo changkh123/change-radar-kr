@@ -1,20 +1,140 @@
 {
   "site": "팟캐스트 오이지 · Podcast Oh Easy",
-  "updated_at": "2026-12-31T09:48:01+09:00",
+  "updated_at": "2026-12-31T10:04:10+09:00",
   "latest": "2026-12-31",
   "digests": [
     {
       "date": "2026-12-31",
       "weekday": "목",
       "title": "체인지레이더 KR — 2026-12-31 (목)",
-      "meta": "후보 0건 중 0건 선별 · 생성 2026-12-31 09:47 KST · 규칙 필터 프리뷰(LLM 키 없음)",
-      "generated_at": "2026-12-31 09:47 KST",
+      "meta": "후보 0건 중 0건 선별 · 생성 2026-12-31 10:03 KST · 규칙 필터 프리뷰(LLM 키 없음)",
+      "generated_at": "2026-12-31 10:03 KST",
       "engine": "none",
       "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
       "candidates_total": 0,
       "selected_count": 0,
       "items_count": 0,
-      "audio": null,
+      "audio": {
+        "audio": "audio/2026-12-31.mp3",
+        "script": "audio/2026-12-31.txt",
+        "duration_sec": 97.5,
+        "size_bytes": 585552,
+        "items_count": 0,
+        "engine": "gemini-tts:gemini-3.8-flash-tts",
+        "script_engine": "gemini:gemini-3.5-flash-lite",
+        "tts_chunks": 3,
+        "hosts": [
+          "수진",
+          "민재"
+        ],
+        "title": "2026-12-31 (목) 5분 브리핑",
+        "chapters": [
+          {
+            "kind": "intro",
+            "item_id": null,
+            "item_index": null,
+            "label": "오프닝",
+            "start_sec": 0.0,
+            "turn_start": 0,
+            "turn_end": 2
+          },
+          {
+            "kind": "reminder",
+            "item_id": null,
+            "item_index": null,
+            "label": "리마인드",
+            "start_sec": 20.01,
+            "turn_start": 2,
+            "turn_end": 4
+          },
+          {
+            "kind": "outro",
+            "item_id": null,
+            "item_index": null,
+            "label": "마무리",
+            "start_sec": 82.73,
+            "turn_start": 4,
+            "turn_end": 6
+          }
+        ],
+        "reminders_count": 4,
+        "diagnostics": {
+          "chapter_mode": "per-block",
+          "chapter_fallback": false,
+          "models_requested": [
+            "gemini-3.8-flash-tts",
+            "gemini-3.8-flash-lite-tts"
+          ],
+          "blocks": [
+            {
+              "kind": "intro",
+              "label": "오프닝",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 152,
+              "sec": 19.86,
+              "start_sec": 0.0
+            },
+            {
+              "kind": "reminder",
+              "label": "리마인드",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 453,
+              "sec": 62.57,
+              "start_sec": 20.01
+            },
+            {
+              "kind": "outro",
+              "label": "마무리",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 117,
+              "sec": 14.76,
+              "start_sec": 82.73
+            }
+          ],
+          "chunks": [
+            {
+              "chunk": 1,
+              "chars": 152,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 6323,
+              "ok": true
+            },
+            {
+              "chunk": 2,
+              "chars": 453,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 16287,
+              "ok": true
+            },
+            {
+              "chunk": 3,
+              "chars": 117,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 4870,
+              "ok": true
+            }
+          ],
+          "summary": {
+            "chunks": 3,
+            "fallbacks": 0,
+            "failures": 0,
+            "avg_ms": 9160,
+            "p95_ms": 16287
+          }
+        }
+      },
       "data": "data/2026-12-31.json"
     },
     {
