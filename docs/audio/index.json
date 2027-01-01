@@ -1,11 +1,50 @@
 {
   "site": "팟캐스트 오이지 · Podcast Oh Easy",
-  "updated_at": "2027-01-01T11:27:34+09:00",
+  "updated_at": "2027-01-02T06:08:01+09:00",
   "hosts": [
     "수진",
     "민재"
   ],
   "episodes": [
+    {
+      "date": "2027-01-02",
+      "title": "2027-01-02 (토) 5분 브리핑",
+      "audio": "audio/2027-01-02.mp3",
+      "script": "audio/2027-01-02.txt",
+      "duration_sec": 98.1,
+      "size_bytes": 589152,
+      "items_count": 0,
+      "engine": "gemini-tts:gemini-3.8-flash-tts",
+      "chapters": [
+        {
+          "kind": "intro",
+          "item_id": null,
+          "item_index": null,
+          "label": "오프닝",
+          "start_sec": 0.0,
+          "turn_start": 0,
+          "turn_end": 2
+        },
+        {
+          "kind": "reminder",
+          "item_id": null,
+          "item_index": null,
+          "label": "리마인드",
+          "start_sec": 19.91,
+          "turn_start": 2,
+          "turn_end": 4
+        },
+        {
+          "kind": "outro",
+          "item_id": null,
+          "item_index": null,
+          "label": "마무리",
+          "start_sec": 85.31,
+          "turn_start": 4,
+          "turn_end": 6
+        }
+      ]
+    },
     {
       "date": "2027-01-01",
       "title": "2027-01-01 (금) 5분 브리핑",

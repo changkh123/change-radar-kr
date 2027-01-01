@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>체인지레이더 KR</title><link>index.html</link><description>LLM·에이전트 스택 체인지 레이더 (한국어판) — 매일 아침 다이제스트</description><language>ko</language><atom:link href="/feed.xml" rel="self" type="application/rss+xml"/><item><title>체인지레이더 KR — 2027-01-01</title><link>2027-01-01.html</link><guid isPermaLink="true">2027-01-01.html</guid><pubDate>Fri, 01 Jan 2027 07:30:00 +0900</pubDate><description><![CDATA[
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>체인지레이더 KR</title><link>index.html</link><description>LLM·에이전트 스택 체인지 레이더 (한국어판) — 매일 아침 다이제스트</description><language>ko</language><atom:link href="/feed.xml" rel="self" type="application/rss+xml"/><item><title>체인지레이더 KR — 2027-01-02</title><link>2027-01-02.html</link><guid isPermaLink="true">2027-01-02.html</guid><pubDate>Sat, 02 Jan 2027 07:30:00 +0900</pubDate><description><![CDATA[
+<h1>🛰 체인지레이더 KR — 2027-01-02 (토)</h1>
+<p class="meta">후보 0건 중 0건 선별 · 생성 2027-01-02 06:07 KST · 규칙 필터 프리뷰(LLM 키 없음)</p>
+<p>해당 변경이 없습니다.</p>
+<section class="reminders">
+<h2>⏰ 리마인드 — 오늘 새 소식이 적어 지난 방송 것도 다시 챙겨요</h2><ul>
+<li>⏰ <b>D-4</b> · 2027-01-06 · <a href="https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models">OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)</a> <em>(지난 방송 2026-12-29)</em></li>
+<li>⏰ <b>D-9</b> · 2027-01-11 · <a href="https://developers.openai.com/api/docs/deprecations">OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운</a> <em>(지난 방송 2026-12-29)</em></li>
+<li>⏰ <b>D-12</b> · 2027-01-14 · <a href="https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations">OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)</a> <em>(지난 방송 2026-12-29)</em></li>
+<li>⏰ <b>D-18</b> · 2027-01-20 · <a href="https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models">OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료</a> <em>(지난 방송 2026-12-30)</em></li>
+</ul></section>
+<footer>AI 요약입니다. 숫자·모델 ID·날짜는 원문 링크에서 꼭 확인하세요.<br><a href="index.html">아카이브 목록</a> · <a href="feed.xml">RSS</a></footer>
+]]></description></item><item><title>체인지레이더 KR — 2027-01-01</title><link>2027-01-01.html</link><guid isPermaLink="true">2027-01-01.html</guid><pubDate>Fri, 01 Jan 2027 07:30:00 +0900</pubDate><description><![CDATA[
 <h1>🛰 체인지레이더 KR — 2027-01-01 (금)</h1>
 <p class="meta">후보 0건 중 0건 선별 · 생성 2027-01-01 11:26 KST · 규칙 필터 프리뷰(LLM 키 없음)</p>
 <p>해당 변경이 없습니다.</p>

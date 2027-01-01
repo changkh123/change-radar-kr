@@ -1,8 +1,142 @@
 {
   "site": "팟캐스트 오이지 · Podcast Oh Easy",
-  "updated_at": "2027-01-01T11:27:34+09:00",
-  "latest": "2027-01-01",
+  "updated_at": "2027-01-02T06:08:01+09:00",
+  "latest": "2027-01-02",
   "digests": [
+    {
+      "date": "2027-01-02",
+      "weekday": "토",
+      "title": "체인지레이더 KR — 2027-01-02 (토)",
+      "meta": "후보 0건 중 0건 선별 · 생성 2027-01-02 06:07 KST · 규칙 필터 프리뷰(LLM 키 없음)",
+      "generated_at": "2027-01-02 06:07 KST",
+      "engine": "none",
+      "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
+      "candidates_total": 0,
+      "selected_count": 0,
+      "items_count": 0,
+      "audio": {
+        "audio": "audio/2027-01-02.mp3",
+        "script": "audio/2027-01-02.txt",
+        "duration_sec": 98.1,
+        "size_bytes": 589152,
+        "items_count": 0,
+        "engine": "gemini-tts:gemini-3.8-flash-tts",
+        "script_engine": "gemini:gemini-3.5-flash-lite",
+        "tts_chunks": 3,
+        "hosts": [
+          "수진",
+          "민재"
+        ],
+        "title": "2027-01-02 (토) 5분 브리핑",
+        "chapters": [
+          {
+            "kind": "intro",
+            "item_id": null,
+            "item_index": null,
+            "label": "오프닝",
+            "start_sec": 0.0,
+            "turn_start": 0,
+            "turn_end": 2
+          },
+          {
+            "kind": "reminder",
+            "item_id": null,
+            "item_index": null,
+            "label": "리마인드",
+            "start_sec": 19.91,
+            "turn_start": 2,
+            "turn_end": 4
+          },
+          {
+            "kind": "outro",
+            "item_id": null,
+            "item_index": null,
+            "label": "마무리",
+            "start_sec": 85.31,
+            "turn_start": 4,
+            "turn_end": 6
+          }
+        ],
+        "reminders_count": 4,
+        "diagnostics": {
+          "chapter_mode": "per-block",
+          "chapter_fallback": false,
+          "models_requested": [
+            "gemini-3.8-flash-tts",
+            "gemini-3.8-flash-lite-tts"
+          ],
+          "blocks": [
+            {
+              "kind": "intro",
+              "label": "오프닝",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 158,
+              "sec": 19.76,
+              "start_sec": 0.0
+            },
+            {
+              "kind": "reminder",
+              "label": "리마인드",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 471,
+              "sec": 65.25,
+              "start_sec": 19.91
+            },
+            {
+              "kind": "outro",
+              "label": "마무리",
+              "model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "chars": 95,
+              "sec": 12.78,
+              "start_sec": 85.31
+            }
+          ],
+          "chunks": [
+            {
+              "chunk": 1,
+              "chars": 158,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 6260,
+              "ok": true
+            },
+            {
+              "chunk": 2,
+              "chars": 471,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 17047,
+              "ok": true
+            },
+            {
+              "chunk": 3,
+              "chars": 95,
+              "requested_model": "gemini-3.8-flash-tts",
+              "used_model": "gemini-3.8-flash-tts",
+              "fallback": false,
+              "attempts": 1,
+              "ms": 4776,
+              "ok": true
+            }
+          ],
+          "summary": {
+            "chunks": 3,
+            "fallbacks": 0,
+            "failures": 0,
+            "avg_ms": 9361,
+            "p95_ms": 17047
+          }
+        }
+      },
+      "data": "data/2027-01-02.json"
+    },
     {
       "date": "2027-01-01",
       "weekday": "금",
