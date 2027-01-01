@@ -1,0 +1,182 @@
+{
+  "date": "2027-01-01",
+  "weekday": "금",
+  "title": "체인지레이더 KR — 2027-01-01 (금)",
+  "podcast": "팟캐스트 오이지",
+  "mode": "digest",
+  "generated_at": "2027-01-01 11:26 KST",
+  "generated_at_iso": "2027-01-01T11:26:52+09:00",
+  "candidates_total": 0,
+  "selected_count": 0,
+  "engine": "none",
+  "engine_note": "규칙 필터 프리뷰(LLM 키 없음)",
+  "meta": "후보 0건 중 0건 선별 · 생성 2027-01-01 11:26 KST · 규칙 필터 프리뷰(LLM 키 없음)",
+  "items": [],
+  "reminders": [
+    {
+      "kind": "deadline",
+      "id": "1539dff55053",
+      "title": "OpenAI: tts-1, tts-1-hd, gpt-4o-mini-tts, 2027-01-06 셧다운 (권장 대체 gpt-realtime-2.1-mini)",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-01-text-to-speech-models",
+      "priority": "P1",
+      "from_date": "2026-12-29",
+      "deadline": "2027-01-06",
+      "days_left": 5
+    },
+    {
+      "kind": "deadline",
+      "id": "c48476ca994d",
+      "title": "OpenAI: GPT-5.2, GPT-5.4, and GPT-5.4 mini with EU data residency …, 2027-01-11 셧다운",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations",
+      "priority": "P1",
+      "from_date": "2026-12-29",
+      "deadline": "2027-01-11",
+      "days_left": 10
+    },
+    {
+      "kind": "deadline",
+      "id": "39fe96bbe936",
+      "title": "OpenAI: gpt-4o, gpt-4o-mini, gpt-4.1 외 1개 계열, 2027-01-14 셧다운 (권장 대체 gpt-6-luna)",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-10-14-gpt-4-series-model-deprecations",
+      "priority": "P1",
+      "from_date": "2026-12-29",
+      "deadline": "2027-01-14",
+      "days_left": 13
+    },
+    {
+      "kind": "deadline",
+      "id": "bbbd140da6bfeaab",
+      "title": "OpenAI: 구형 음성·실시간 모델 13종, 2027-01-20 종료",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/deprecations#2026-07-20-legacy-audio-realtime-and-transcription-models",
+      "priority": "P1",
+      "from_date": "2026-12-30",
+      "deadline": "2027-01-20",
+      "days_left": 19
+    }
+  ],
+  "audio": {
+    "audio": "audio/2027-01-01.mp3",
+    "script": "audio/2027-01-01.txt",
+    "duration_sec": 106.0,
+    "size_bytes": 636528,
+    "items_count": 0,
+    "engine": "gemini-tts:gemini-3.8-flash-tts",
+    "script_engine": "gemini:gemini-3.5-flash-lite",
+    "tts_chunks": 3,
+    "hosts": [
+      "수진",
+      "민재"
+    ],
+    "title": "2027-01-01 (금) 5분 브리핑",
+    "chapters": [
+      {
+        "kind": "intro",
+        "item_id": null,
+        "item_index": null,
+        "label": "오프닝",
+        "start_sec": 0.0,
+        "turn_start": 0,
+        "turn_end": 2
+      },
+      {
+        "kind": "reminder",
+        "item_id": null,
+        "item_index": null,
+        "label": "리마인드",
+        "start_sec": 22.2,
+        "turn_start": 2,
+        "turn_end": 4
+      },
+      {
+        "kind": "outro",
+        "item_id": null,
+        "item_index": null,
+        "label": "마무리",
+        "start_sec": 91.74,
+        "turn_start": 4,
+        "turn_end": 6
+      }
+    ],
+    "reminders_count": 4,
+    "diagnostics": {
+      "chapter_mode": "per-block",
+      "chapter_fallback": false,
+      "models_requested": [
+        "gemini-3.8-flash-tts",
+        "gemini-3.8-flash-lite-tts"
+      ],
+      "blocks": [
+        {
+          "kind": "intro",
+          "label": "오프닝",
+          "model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "chars": 163,
+          "sec": 22.05,
+          "start_sec": 0.0
+        },
+        {
+          "kind": "reminder",
+          "label": "리마인드",
+          "model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "chars": 497,
+          "sec": 69.39,
+          "start_sec": 22.2
+        },
+        {
+          "kind": "outro",
+          "label": "마무리",
+          "model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "chars": 111,
+          "sec": 14.25,
+          "start_sec": 91.74
+        }
+      ],
+      "chunks": [
+        {
+          "chunk": 1,
+          "chars": 163,
+          "requested_model": "gemini-3.8-flash-tts",
+          "used_model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "attempts": 1,
+          "ms": 6857,
+          "ok": true
+        },
+        {
+          "chunk": 2,
+          "chars": 497,
+          "requested_model": "gemini-3.8-flash-tts",
+          "used_model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "attempts": 1,
+          "ms": 17872,
+          "ok": true
+        },
+        {
+          "chunk": 3,
+          "chars": 111,
+          "requested_model": "gemini-3.8-flash-tts",
+          "used_model": "gemini-3.8-flash-tts",
+          "fallback": false,
+          "attempts": 1,
+          "ms": 5009,
+          "ok": true
+        }
+      ],
+      "summary": {
+        "chunks": 3,
+        "fallbacks": 0,
+        "failures": 0,
+        "avg_ms": 9913,
+        "p95_ms": 17872
+      }
+    }
+  }
+}
